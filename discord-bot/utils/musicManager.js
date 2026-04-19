@@ -3,9 +3,12 @@ const {
   createAudioPlayer,
   createAudioResource,
   AudioPlayerStatus,
+  VoiceConnectionStatus,
+  entersState,
   StreamType,
+  NoSubscriberBehavior,
 } = require("@discordjs/voice");
-const { spawn, execSync } = require("child_process");
+const { spawn } = require("child_process");
 
 const queues = new Map();
 
@@ -109,8 +112,16 @@ async function addSong(guildId, voiceChannel, textChannel, query) {
       adapterCreator: voiceChannel.guild.voiceAdapterCreator,
     });
     queue.connection = connection;
-    queue.player = createAudioPlayer();
+
+    queue.player = createAudioPlayer({
+      behaviors: { noSubscriber: NoSubscriberBehavior.Pause },
+    });
     connection.subscribe(queue.player);
+
+    // Logging state player
+    queue.player.on("stateChange", (oldState, newState) => {
+      console.log(`🎛️ Player: ${oldState.status} → ${newState.status}`);
+    });
 
     queue.player.on(AudioPlayerStatus.Idle, () => {
       queue.songs.shift();
@@ -125,10 +136,22 @@ async function addSong(guildId, voiceChannel, textChannel, query) {
     });
 
     queue.player.on("error", (err) => {
-      console.error("Player error:", err.message);
+      console.error("❌ Player error:", err.message);
       queue.songs.shift();
       if (queue.songs.length > 0) playSong(guildId);
     });
+
+    // Tunggu koneksi voice benar-benar siap sebelum mulai putar
+    try {
+      await entersState(connection, VoiceConnectionStatus.Ready, 15_000);
+      console.log("✅ Voice connection Ready!");
+    } catch (err) {
+      console.error("❌ Voice connection gagal Ready:", err.message);
+      connection.destroy();
+      queue.connection = null;
+      queues.delete(guildId);
+      return songInfo;
+    }
 
     await playSong(guildId);
   }
@@ -146,30 +169,32 @@ async function playSong(guildId) {
     const streamUrl = await getStreamUrl(song.url);
     console.log(`✅ Stream URL didapat`);
 
-    // Output PCM raw audio (paling stabil di semua environment)
+    // Output OggOpus — encode pakai libopus ffmpeg langsung, paling kompatibel
     const ffmpeg = spawn("ffmpeg", [
       "-reconnect", "1",
       "-reconnect_streamed", "1",
       "-reconnect_delay_max", "5",
       "-i", streamUrl,
       "-vn",
+      "-acodec", "libopus",
+      "-b:a", "128k",
       "-ar", "48000",
       "-ac", "2",
-      "-f", "s16le",
+      "-f", "ogg",
       "pipe:1",
     ], { stdio: ["ignore", "pipe", "pipe"] });
 
     ffmpeg.stderr.on("data", (data) => {
       const msg = data.toString();
-      if (msg.includes("Error") || msg.includes("error")) {
-        console.error("FFmpeg:", msg.slice(0, 200));
+      if (msg.includes("error") && !msg.includes("speed=")) {
+        console.error("FFmpeg:", msg.trim().slice(0, 200));
       }
     });
 
     ffmpeg.on("error", (err) => console.error("FFmpeg spawn error:", err.message));
 
     const resource = createAudioResource(ffmpeg.stdout, {
-      inputType: StreamType.Raw,
+      inputType: StreamType.OggOpus,
     });
 
     queue.player.play(resource);
