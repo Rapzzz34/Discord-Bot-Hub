@@ -114,8 +114,12 @@ function getGameChannel(guild) {
 
 // ─── Handle Interaksi ────────────────────────────────────
 client.on("interactionCreate", async (interaction) => {
-  const { getGame, getGameByDM } = require("./utils/werewolfManager");
-  const { endNight, endDay }     = require("./commands/games/werewolf");
+  const ww  = require("./utils/werewolfManager");
+  const mf  = require("./utils/mafiaManager");
+  const wwCmd = require("./commands/games/werewolf");
+  const mfCmd = require("./commands/games/mafia");
+  const { getGame, getGameByDM } = ww;
+  const { endNight, endDay }     = wwCmd;
 
   // ── Tombol vote siang (di channel) ───────────────────────────────────────
   if (interaction.isButton() && interaction.customId.startsWith("ww_vote_")) {
@@ -148,12 +152,93 @@ client.on("interactionCreate", async (interaction) => {
     return;
   }
 
+  // ── Tombol vote Mafia siang ───────────────────────────────────────────────
+  if (interaction.isButton() && interaction.customId.startsWith("mf_vote_")) {
+    const parts    = interaction.customId.split("_");
+    const guildId  = parts[2];
+    const targetId = parts[3];
+    const game     = mf.getGame(guildId);
+
+    if (!game || game.phase !== "day") return interaction.reply({ content: "❌ Voting sudah ditutup!", ephemeral: true });
+    if (!game.players.has(interaction.user.id)) return interaction.reply({ content: "❌ Kamu bukan peserta!", ephemeral: true });
+    const voter = game.players.get(interaction.user.id);
+    if (!voter.alive) return interaction.reply({ content: "❌ Kamu sudah mati!", ephemeral: true });
+    const target = game.players.get(targetId);
+    if (!target?.alive) return interaction.reply({ content: "❌ Target tidak valid!", ephemeral: true });
+
+    game.votes.set(interaction.user.id, targetId);
+    const alive = mf.getAlivePlayers(game);
+
+    await interaction.reply({ content: `✅ Kamu curigai **${target.username}** (${game.votes.size}/${alive.length})`, ephemeral: true });
+
+    if (game.votes.size >= alive.length) {
+      clearTimeout(game.dayTimer);
+      await mfCmd.endDay(game, interaction.guild);
+    }
+    return;
+  }
+
   // ── Select menu malam (di DM) ─────────────────────────────────────────────
   if (interaction.isStringSelectMenu()) {
     const customId = interaction.customId;
     const guild    = client.guilds.cache.find(g => customId.includes(g.id));
     if (!guild) return;
 
+    // ── Cek apakah ini menu Mafia ──────────────────────────────────────────
+    const isMafiaMenu = customId.startsWith("mf_kill_") || customId.startsWith("mf_protect_") || customId.startsWith("mf_check_");
+    if (isMafiaMenu) {
+      const mGame = mf.getGame(guild.id);
+      if (!mGame || mGame.phase !== "night")
+        return interaction.reply({ content: "❌ Malam sudah berakhir!", ephemeral: true });
+
+      const targetId = interaction.values[0];
+      const actor    = mGame.players.get(interaction.user.id);
+      if (!actor?.alive) return interaction.reply({ content: "❌ Kamu sudah mati!", ephemeral: true });
+      const target = mGame.players.get(targetId);
+
+      if (customId.startsWith("mf_kill_")) {
+        if (actor.role !== "MAFIA" && actor.role !== "DON")
+          return interaction.reply({ content: "❌ Bukan peranmu!", ephemeral: true });
+        mGame.nightActions.mafiaVotes.set(interaction.user.id, targetId);
+        await interaction.update({
+          embeds: [new EmbedBuilder().setColor(0xed4245).setTitle("🔫 Target Dipilih!").setDescription(`Kamu memilih **${target?.username}**.\n\n_Tunggu pagi tiba..._`)],
+          components: [],
+        });
+        const mafias = mf.getMafiaPlayers(mGame);
+        if (mGame.nightActions.mafiaVotes.size >= mafias.length) await mafiaCheckNight(mGame, guild);
+      }
+      else if (customId.startsWith("mf_protect_")) {
+        if (actor.role !== "DOCTOR") return interaction.reply({ content: "❌ Bukan peranmu!", ephemeral: true });
+        mGame.nightActions.doctorSave = targetId;
+        await interaction.update({
+          embeds: [new EmbedBuilder().setColor(0x57f287).setTitle("💊 Pasien Dilindungi!").setDescription(`Kamu melindungi **${target?.username}** malam ini.`)],
+          components: [],
+        });
+        await mafiaCheckNight(mGame, guild);
+      }
+      else if (customId.startsWith("mf_check_")) {
+        if (actor.role !== "DETECTIVE") return interaction.reply({ content: "❌ Bukan peranmu!", ephemeral: true });
+        // Don terlihat sebagai Warga biasa
+        const isMafia = target?.role === "MAFIA";
+        mGame.nightActions.detectiveResult = { checked: targetId, isMafia };
+        await interaction.update({
+          embeds: [
+            new EmbedBuilder()
+              .setColor(isMafia ? 0xed4245 : 0x57f287)
+              .setTitle("🕵️ Hasil Penyelidikan!")
+              .setDescription(isMafia
+                ? `**${target?.username}** adalah 🔫 **MAFIA**! Tangkap dia!`
+                : `**${target?.username}** tampak **BERSIH** — bukan Mafia.\n_(hati-hati, Don Mafia terlihat bersih!)_`
+              ),
+          ],
+          components: [],
+        });
+        await mafiaCheckNight(mGame, guild);
+      }
+      return;
+    }
+
+    // ── Werewolf select menu ────────────────────────────────────────────────
     const game = getGame(guild.id);
     if (!game || game.phase !== "night") {
       return interaction.reply({ content: "❌ Malam sudah berakhir, terlambat!", ephemeral: true });
@@ -266,7 +351,7 @@ client.on("interactionCreate", async (interaction) => {
   }
 });
 
-// Cek apakah semua aksi malam selesai
+// Cek apakah semua aksi malam Werewolf selesai
 async function checkAndEndNight(game, guild) {
   const { getPlayersByRole } = require("./utils/werewolfManager");
   const { endNight }         = require("./commands/games/werewolf");
@@ -279,6 +364,22 @@ async function checkAndEndNight(game, guild) {
   const seerDone   = seers.length   === 0 || game.nightActions.seerResult !== null;
 
   if (wolfDone && doctorDone && seerDone) await endNight(game, guild);
+}
+
+// Cek apakah semua aksi malam Mafia selesai
+async function mafiaCheckNight(game, guild) {
+  const mf  = require("./utils/mafiaManager");
+  const cmd = require("./commands/games/mafia");
+
+  const mafias    = mf.getMafiaPlayers(game);
+  const doctors   = mf.getPlayersByRole(game, "DOCTOR");
+  const detectives = mf.getPlayersByRole(game, "DETECTIVE");
+
+  const mafiaDone  = mafias.length     === 0 || game.nightActions.mafiaVotes.size >= mafias.length;
+  const docDone    = doctors.length    === 0 || game.nightActions.doctorSave !== null;
+  const detecDone  = detectives.length === 0 || game.nightActions.detectiveResult !== null;
+
+  if (mafiaDone && docDone && detecDone) await cmd.endNight(game, guild);
 }
 
 // ─── Login Bot ───────────────────────────────────────────
