@@ -26,6 +26,47 @@ module.exports = {
       i++;
     }, 10000);
 
+    // Auto-post rules ke channel #rules (sekali saja)
+    const { saveConfig, loadConfig: loadCfg } = require("../utils/config");
+    const { EmbedBuilder } = require("discord.js");
+    for (const guild of client.guilds.cache.values()) {
+      const cfg = loadCfg(guild.id);
+      if (cfg.rulesSent) continue;
+
+      const rulesChannel =
+        guild.channels.cache.find(c => c.name === "rules") ||
+        guild.channels.cache.find(c => c.name.includes("rule") || c.name.includes("peraturan") || c.name.includes("aturan"));
+
+      if (!rulesChannel) continue;
+
+      try {
+        await rulesChannel.send({
+          embeds: [
+            new EmbedBuilder()
+              .setColor(0x5865f2)
+              .setTitle("📋 Peraturan Server — With Friends")
+              .setDescription("Baca dan ikuti semua aturan di bawah ya! Demi kenyamanan kita semua 🙏")
+              .addFields(
+                { name: "1️⃣ Saling Menghormati",      value: "Hormati semua member tanpa terkecuali. Tidak ada tempat untuk bully, menghina, atau merendahkan orang lain — dalam bentuk apapun." },
+                { name: "2️⃣ Dilarang Spam",            value: "Jangan kirim pesan berulang, emoji berlebihan, atau mention orang tanpa alasan jelas." },
+                { name: "3️⃣ Dilarang Konten NSFW",     value: "Dilarang keras mengirim gambar, video, atau teks yang bersifat vulgar/dewasa. Server ini untuk semua umur." },
+                { name: "4️⃣ Dilarang Promosi & Iklan", value: "Jangan promosiin server lain, produk, atau link mencurigakan tanpa izin admin. Bisa langsung di-kick." },
+                { name: "5️⃣ Pakai Channel yang Benar", value: "Gunakan channel sesuai fungsinya. Game di channel game, obrolan umum di general, dan seterusnya." },
+                { name: "6️⃣ Jaga Bahasa",              value: "Boleh santai dan bercanda, tapi tetap jaga kata-kata. Kata kasar berlebihan atau yang menyinggung SARA tidak diperbolehkan." },
+                { name: "7️⃣ Dengarkan Admin & Mod",    value: "Keputusan admin dan moderator bersifat final. Kalau ada masalah, bicarakan baik-baik lewat DM." },
+                { name: "8️⃣ Ikuti Discord Terms of Service", value: "Semua member wajib mengikuti aturan resmi Discord. Cek di: discord.com/terms" },
+              )
+              .setFooter({ text: "Dengan berada di server ini, kamu dianggap sudah membaca & menyetujui semua aturan. ✅" })
+              .setTimestamp(),
+          ],
+        });
+        saveConfig(guild.id, { ...cfg, rulesSent: true });
+        console.log(`📋 Rules dikirim ke #${rulesChannel.name} di ${guild.name}`);
+      } catch (e) {
+        console.log(`⚠️ Gagal kirim rules: ${e.message}`);
+      }
+    }
+
     // Stats channel — update tiap 10 menit
     const { updateStats }  = require("../commands/admin/statschannel");
     const { loadConfig }   = require("../utils/config");
