@@ -1,8 +1,21 @@
 const { EmbedBuilder } = require("discord.js");
 const { addXP }        = require("../utils/economy");
 const { getConfig }    = require("../utils/config");
+const OpenAI           = require("openai");
 
-const XP_COOLDOWN = new Map();
+const XP_COOLDOWN  = new Map();
+const aiHistory    = new Map();
+
+const openai = new OpenAI({
+  baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
+  apiKey:  process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
+});
+
+const SYSTEM_PROMPT = `Kamu adalah Rapp, asisten AI yang ramah dan seru untuk server Discord bernama "With Friends". 
+Kamu berbicara bahasa Indonesia gaul yang santai, seperti teman sendiri. 
+Kamu bisa bantu menjawab pertanyaan, ngobrol santai, bikin jokes, dll.
+Jawab dengan singkat dan to the point.
+Jangan pernah bilang kamu adalah ChatGPT, GPT, atau AI dari OpenAI. Kamu adalah Rapp.`;
 
 module.exports = {
   name: "messageCreate",
@@ -64,6 +77,43 @@ module.exports = {
         }
       }
     } catch {}
+
+    // ── Bot di-mention → jawab pakai AI ──────────────────────────────────────
+    if (message.mentions.has(client.user) && !message.author.bot) {
+      const pesan = message.content.replace(/<@!?\d+>/g, "").trim();
+      if (pesan.length > 0) {
+        try {
+          const typing = message.channel.sendTyping();
+          const uid  = message.author.id;
+          if (!aiHistory.has(uid)) aiHistory.set(uid, []);
+          const msgs = aiHistory.get(uid);
+          msgs.push({ role: "user", content: pesan });
+          if (msgs.length > 10) msgs.splice(0, msgs.length - 10);
+
+          const res = await openai.chat.completions.create({
+            model: "gpt-5-mini",
+            messages: [{ role: "system", content: SYSTEM_PROMPT }, ...msgs],
+            max_completion_tokens: 512,
+          });
+
+          const balasan = res.choices[0]?.message?.content || "Hmm, aku bingung 😅";
+          msgs.push({ role: "assistant", content: balasan });
+
+          await message.reply({
+            embeds: [
+              new EmbedBuilder()
+                .setColor(0x5865f2)
+                .setDescription(balasan)
+                .setFooter({ text: "🤖 Rapp AI • Mention aku lagi untuk lanjut ngobrol!" }),
+            ],
+          });
+        } catch (e) {
+          console.error("AI mention error:", e.message);
+          await message.reply("❌ AI lagi ngantuk, coba lagi nanti ya!");
+        }
+        return;
+      }
+    }
 
     // ── Sistem XP (cooldown 1 menit per user) ────────────────────────────────
     const lastXP = XP_COOLDOWN.get(userId) || 0;
