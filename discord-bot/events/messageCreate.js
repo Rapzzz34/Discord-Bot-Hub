@@ -125,16 +125,37 @@ module.exports = {
 
     if (leveledUp) {
       try {
+        // Kasih level role kalau ada
+        const { loadConfig } = require("../utils/config");
+        const cfg = loadConfig(message.guild.id);
+        if (cfg.levelRoles?.[newLevel]) {
+          const role = message.guild.roles.cache.get(cfg.levelRoles[newLevel]);
+          if (role) await message.member?.roles.add(role).catch(() => {});
+        }
         await message.channel.send({
           embeds: [
             new EmbedBuilder()
               .setColor(0xfee75c)
               .setTitle("🎉 LEVEL UP!")
-              .setDescription(`Selamat ${message.author}! Kamu naik ke **Level ${newLevel}**! 🏆\n\n💰 Bonus koin: **${newLevel * 50} koin**`)
+              .setDescription(`Selamat ${message.author}! Kamu naik ke **Level ${newLevel}**! 🏆\n\n💰 Bonus koin: **${newLevel * 50} koin**${cfg.levelRoles?.[newLevel] ? `\n🎖️ Role baru: <@&${cfg.levelRoles[newLevel]}>` : ""}`)
               .setThumbnail(message.author.displayAvatarURL()),
           ],
         });
       } catch {}
     }
+
+    // ── Hitung pesan untuk Lomba Aktif ───────────────────────────────────────
+    try {
+      const fs   = require("fs");
+      const path = require("path");
+      const LOMBA = path.join(__dirname, "../data/lomba.json");
+      let lomba = {}; try { lomba = JSON.parse(fs.readFileSync(LOMBA, "utf8")); } catch {}
+      if (lomba && lomba.guildId === message.guild.id && !lomba.selesai) {
+        if (!lomba.peserta) lomba.peserta = {};
+        if (!lomba.peserta[userId]) lomba.peserta[userId] = { pesan: 0, username: message.author.username };
+        lomba.peserta[userId].pesan++;
+        fs.writeFileSync(LOMBA, JSON.stringify(lomba, null, 2));
+      }
+    } catch {}
   },
 };

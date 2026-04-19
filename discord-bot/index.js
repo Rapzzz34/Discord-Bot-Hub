@@ -184,6 +184,54 @@ client.on("interactionCreate", async (interaction) => {
     return interaction.reply({ content: `🎉 Kamu ikut giveaway **${gw.hadiah}**! (${gw.peserta.size} peserta)`, ephemeral: true });
   }
 
+  // ── BLACKJACK ────────────────────────────────────────────────────────────
+  if (interaction.isButton() && (interaction.customId.startsWith("bj_hit_") || interaction.customId.startsWith("bj_stand_"))) {
+    const bj = require("./commands/games/blackjack");
+    const parts  = interaction.customId.split("_");
+    const action = parts[1]; // hit atau stand
+    const gameId = parts.slice(2).join("_");
+    if (action === "hit")   return bj.handleHit(interaction, gameId);
+    if (action === "stand") return bj.handleStand(interaction, gameId);
+  }
+
+  // ── TIC TAC TOE ──────────────────────────────────────────────────────────
+  if (interaction.isButton() && interaction.customId.startsWith("ttt_")) {
+    const ttt    = require("./commands/games/tictactoe");
+    const parts  = interaction.customId.split("_"); // ttt_<idx>_<gameId>
+    const idx    = parseInt(parts[1]);
+    const gameId = parts.slice(2).join("_");
+    return ttt.handleMove(interaction, idx, gameId);
+  }
+
+  // ── SUIT ─────────────────────────────────────────────────────────────────
+  if (interaction.isButton() && interaction.customId.startsWith("suit_")) {
+    const suit   = require("./commands/games/suit");
+    const parts  = interaction.customId.split("_"); // suit_<pilihan>_<gameId>
+    const pilihan = parts[1];
+    const gameId  = parts.slice(2).join("_");
+    return suit.handlePilih(interaction, gameId, pilihan);
+  }
+
+  // ── MINTA KOIN ───────────────────────────────────────────────────────────
+  if (interaction.isButton() && interaction.customId.startsWith("minta_")) {
+    const minta  = require("./commands/economyfun/minta");
+    const parts  = interaction.customId.split("_");
+    // minta_acc_minta_<id>_<ts> atau minta_tolak_minta_<id>_<ts>
+    const action = parts[1];
+    const gameId = parts.slice(2).join("_");
+    if (action === "acc")   return minta.handleAcc(interaction, gameId);
+    if (action === "tolak") return minta.handleTolak(interaction, gameId);
+  }
+
+  // ── KEPRIBADIAN ──────────────────────────────────────────────────────────
+  if (interaction.isButton() && interaction.customId.startsWith("kprib_")) {
+    const kp     = require("./commands/fun/kepribadian");
+    const parts  = interaction.customId.split("_"); // kprib_<ansIdx>_<gameId...>
+    const ansIdx = parseInt(parts[1]);
+    const gameId = parts.slice(2).join("_");
+    return kp.handleAnswer(interaction, gameId, ansIdx);
+  }
+
   // ── Tombol TIKET ─────────────────────────────────────────────────────────
   if (interaction.isButton() && interaction.customId === "tiket_buka") {
     const tiketCmd = require("./commands/utility/tiket");
