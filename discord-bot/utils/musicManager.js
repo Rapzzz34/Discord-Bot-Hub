@@ -146,20 +146,30 @@ async function playSong(guildId) {
     const streamUrl = await getStreamUrl(song.url);
     console.log(`✅ Stream URL didapat`);
 
+    // Output PCM raw audio (paling stabil di semua environment)
     const ffmpeg = spawn("ffmpeg", [
       "-reconnect", "1",
       "-reconnect_streamed", "1",
       "-reconnect_delay_max", "5",
       "-i", streamUrl,
       "-vn",
-      "-acodec", "libopus",
-      "-b:a", "128k",
-      "-f", "opus",
+      "-ar", "48000",
+      "-ac", "2",
+      "-f", "s16le",
       "pipe:1",
-    ], { stdio: ["ignore", "pipe", "ignore"] });
+    ], { stdio: ["ignore", "pipe", "pipe"] });
+
+    ffmpeg.stderr.on("data", (data) => {
+      const msg = data.toString();
+      if (msg.includes("Error") || msg.includes("error")) {
+        console.error("FFmpeg:", msg.slice(0, 200));
+      }
+    });
+
+    ffmpeg.on("error", (err) => console.error("FFmpeg spawn error:", err.message));
 
     const resource = createAudioResource(ffmpeg.stdout, {
-      inputType: StreamType.OggOpus,
+      inputType: StreamType.Raw,
     });
 
     queue.player.play(resource);
