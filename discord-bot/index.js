@@ -184,6 +184,16 @@ client.on("interactionCreate", async (interaction) => {
     return interaction.reply({ content: `🎉 Kamu ikut giveaway **${gw.hadiah}**! (${gw.peserta.size} peserta)`, ephemeral: true });
   }
 
+  // ── Tombol TIKET ─────────────────────────────────────────────────────────
+  if (interaction.isButton() && interaction.customId === "tiket_buka") {
+    const tiketCmd = require("./commands/utility/tiket");
+    return tiketCmd.handleOpen(interaction);
+  }
+  if (interaction.isButton() && interaction.customId === "tiket_tutup") {
+    const tiketCmd = require("./commands/utility/tiket");
+    return tiketCmd.handleClose(interaction);
+  }
+
   // ── Tombol vote Mafia siang ───────────────────────────────────────────────
   if (interaction.isButton() && interaction.customId.startsWith("mf_vote_")) {
     const parts    = interaction.customId.split("_");

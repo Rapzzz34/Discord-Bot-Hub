@@ -67,6 +67,54 @@ module.exports = {
       }
     }
 
+    // Cek ulang tahun — setiap jam
+    const birthdayCheck = async () => {
+      const { EmbedBuilder } = require("discord.js");
+      const fs   = require("fs");
+      const path = require("path");
+      const bdPath = path.join(__dirname, "../data/birthdays.json");
+      let bdData = {};
+      try { bdData = JSON.parse(fs.readFileSync(bdPath, "utf8")); } catch {}
+
+      const now   = new Date();
+      const bulan = now.getMonth() + 1;
+      const hari  = now.getDate();
+
+      for (const [gid, gdata] of Object.entries(bdData)) {
+        if (!gdata.channel || !gdata.users) continue;
+        const guild = client.guilds.cache.get(gid);
+        if (!guild) continue;
+        const ch = guild.channels.cache.get(gdata.channel);
+        if (!ch) continue;
+
+        for (const [uid, u] of Object.entries(gdata.users)) {
+          if (u.bulan === bulan && u.hari === hari) {
+            const lastWish = u.lastWish || 0;
+            const sudahDiucapkan = new Date(lastWish).toDateString() === now.toDateString();
+            if (sudahDiucapkan) continue;
+            bdData[gid].users[uid].lastWish = Date.now();
+            try {
+              const member = await guild.members.fetch(uid).catch(() => null);
+              if (member) {
+                await ch.send({
+                  content: `🎂 **SELAMAT ULANG TAHUN** <@${uid}>!! 🎉🎊`,
+                  embeds: [new EmbedBuilder()
+                    .setColor(0xff6b9d)
+                    .setTitle(`🎂 Happy Birthday, ${u.username}! 🎂`)
+                    .setDescription(`Semoga panjang umur, sehat selalu, dan semua keinginan terkabul ya! 🥳\n\nDari seluruh keluarga besar **${guild.name}** ❤️`)
+                    .setThumbnail(member.user.displayAvatarURL())
+                    .setTimestamp()],
+                });
+              }
+            } catch {}
+          }
+        }
+      }
+      fs.writeFileSync(bdPath, JSON.stringify(bdData, null, 2));
+    };
+    setInterval(birthdayCheck, 60 * 60 * 1000); // cek setiap jam
+    birthdayCheck(); // cek langsung saat startup
+
     // Stats channel — update tiap 10 menit
     const { updateStats }  = require("../commands/admin/statschannel");
     const { loadConfig }   = require("../utils/config");
