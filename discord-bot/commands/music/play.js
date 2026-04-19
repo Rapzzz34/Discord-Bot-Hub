@@ -1,34 +1,60 @@
-const { SlashCommandBuilder } = require("discord.js");
-const { infoEmbed } = require("../../utils/embed");
+const { SlashCommandBuilder, EmbedBuilder } = require("discord.js");
+const { addSong, getQueueInfo } = require("../../utils/musicManager");
 
 module.exports = {
   data: new SlashCommandBuilder()
     .setName("play")
-    .setDescription("🎵 Putar lagu (ketik nama atau link YouTube)")
+    .setDescription("🎵 Putar lagu dari YouTube (nama lagu atau link)")
     .addStringOption((opt) =>
       opt.setName("lagu").setDescription("Nama lagu atau URL YouTube").setRequired(true)
     ),
 
   async execute(interaction) {
-    const lagu = interaction.options.getString("lagu");
+    const query = interaction.options.getString("lagu");
     const voiceChannel = interaction.member.voice.channel;
 
     if (!voiceChannel) {
       return interaction.reply({
-        embeds: [{ color: 0xed4245, title: "❌ Masuk Voice Channel dulu!", description: "Kamu harus join voice channel sebelum putar musik!" }],
+        embeds: [new EmbedBuilder()
+          .setColor(0xed4245)
+          .setTitle("❌ Masuk Voice Channel dulu!")
+          .setDescription("Kamu harus join voice channel sebelum putar musik!")
+        ],
         ephemeral: true,
       });
     }
 
-    return interaction.reply({
-      embeds: [
-        {
-          color: 0xff7f50,
-          title: "🎵 Memuat Lagu...",
-          description: `Mencari: **${lagu}**\n\nℹ️ Fitur musik membutuhkan Lavalink server.\nUntuk setup lengkap, lihat README.md`,
-          footer: { text: `Diminta oleh ${interaction.user.tag}` },
-        },
-      ],
-    });
+    await interaction.deferReply();
+
+    const song = await addSong(
+      interaction.guildId,
+      voiceChannel,
+      interaction.channel,
+      query
+    );
+
+    if (!song) {
+      return interaction.editReply({
+        embeds: [new EmbedBuilder()
+          .setColor(0xed4245)
+          .setTitle("❌ Lagu Tidak Ditemukan")
+          .setDescription(`Tidak bisa menemukan: **${query}**\nCoba nama lagu yang berbeda.`)
+        ],
+      });
+    }
+
+    const queue = getQueueInfo(interaction.guildId);
+    const isQueued = queue && queue.songs.length > 1;
+
+    const embed = new EmbedBuilder()
+      .setColor(0x57f287)
+      .setTitle(isQueued ? "📋 Ditambahkan ke Antrian" : "🎵 Sekarang Memutar")
+      .setDescription(`**[${song.title}](${song.url})**`)
+      .addFields({ name: "⏱️ Durasi", value: song.duration || "Tidak diketahui", inline: true })
+      .setFooter({ text: `Diminta oleh ${interaction.user.tag}` });
+
+    if (song.thumbnail) embed.setThumbnail(song.thumbnail);
+
+    return interaction.editReply({ embeds: [embed] });
   },
 };
