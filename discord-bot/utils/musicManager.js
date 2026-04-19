@@ -3,11 +3,9 @@ const {
   createAudioPlayer,
   createAudioResource,
   AudioPlayerStatus,
-  VoiceConnectionStatus,
-  entersState,
-  getVoiceConnection,
+  StreamType,
 } = require("@discordjs/voice");
-const play = require("play-dl");
+const { spawn, execSync } = require("child_process");
 
 const queues = new Map();
 
@@ -24,34 +22,81 @@ function getQueue(guildId) {
   return queues.get(guildId);
 }
 
+async function searchYoutube(query) {
+  return new Promise((resolve, reject) => {
+    const isUrl = query.startsWith("http://") || query.startsWith("https://");
+    const searchQuery = isUrl ? query : `ytsearch1:${query}`;
+
+    const args = [
+      "--no-playlist",
+      "--print", "title",
+      "--print", "webpage_url",
+      "--print", "duration_string",
+      "--print", "thumbnail",
+      searchQuery,
+    ];
+
+    const proc = spawn("yt-dlp", args);
+    let stdout = "";
+    let stderr = "";
+
+    proc.stdout.on("data", (d) => (stdout += d.toString()));
+    proc.stderr.on("data", (d) => (stderr += d.toString()));
+
+    proc.on("close", (code) => {
+      const lines = stdout.trim().split("\n").filter(Boolean);
+      if (lines.length >= 2) {
+        resolve({
+          title: lines[0],
+          url: lines[1],
+          duration: lines[2] || "?",
+          thumbnail: lines[3] || null,
+        });
+      } else {
+        reject(new Error("Lagu tidak ditemukan"));
+      }
+    });
+
+    proc.on("error", reject);
+    setTimeout(() => { proc.kill(); reject(new Error("Timeout")); }, 15000);
+  });
+}
+
+async function getStreamUrl(videoUrl) {
+  return new Promise((resolve, reject) => {
+    const args = [
+      "--no-playlist",
+      "-f", "bestaudio/best",
+      "--get-url",
+      videoUrl,
+    ];
+
+    const proc = spawn("yt-dlp", args);
+    let stdout = "";
+
+    proc.stdout.on("data", (d) => (stdout += d.toString()));
+    proc.on("close", () => {
+      const url = stdout.trim().split("\n")[0];
+      if (url && url.startsWith("http")) {
+        resolve(url);
+      } else {
+        reject(new Error("Gagal dapat URL stream"));
+      }
+    });
+    proc.on("error", reject);
+    setTimeout(() => { proc.kill(); reject(new Error("Timeout")); }, 15000);
+  });
+}
+
 async function addSong(guildId, voiceChannel, textChannel, query) {
   const queue = getQueue(guildId);
   queue.textChannel = textChannel;
 
   let songInfo;
   try {
-    if (play.yt_validate(query) === "video") {
-      const info = await play.video_info(query);
-      songInfo = {
-        title: info.video_details.title,
-        url: info.video_details.url,
-        duration: info.video_details.durationRaw,
-        thumbnail: info.video_details.thumbnails?.[0]?.url,
-        requestedBy: null,
-      };
-    } else {
-      const results = await play.search(query, { limit: 1 });
-      if (!results || results.length === 0) return null;
-      songInfo = {
-        title: results[0].title,
-        url: results[0].url,
-        duration: results[0].durationRaw,
-        thumbnail: results[0].thumbnails?.[0]?.url,
-        requestedBy: null,
-      };
-    }
+    songInfo = await searchYoutube(query);
   } catch (err) {
-    console.error("Error fetching song:", err.message);
+    console.error("Error mencari lagu:", err.message);
     return null;
   }
 
@@ -97,14 +142,31 @@ async function playSong(guildId) {
 
   const song = queue.songs[0];
   try {
-    const stream = await play.stream(song.url, { quality: 2 });
-    const resource = createAudioResource(stream.stream, {
-      inputType: stream.type,
+    console.log(`🎵 Memuat: ${song.title}`);
+    const streamUrl = await getStreamUrl(song.url);
+    console.log(`✅ Stream URL didapat`);
+
+    const ffmpeg = spawn("ffmpeg", [
+      "-reconnect", "1",
+      "-reconnect_streamed", "1",
+      "-reconnect_delay_max", "5",
+      "-i", streamUrl,
+      "-vn",
+      "-acodec", "libopus",
+      "-b:a", "128k",
+      "-f", "opus",
+      "pipe:1",
+    ], { stdio: ["ignore", "pipe", "ignore"] });
+
+    const resource = createAudioResource(ffmpeg.stdout, {
+      inputType: StreamType.OggOpus,
     });
+
     queue.player.play(resource);
     queue.playing = true;
+    console.log(`▶️ Memutar: ${song.title}`);
   } catch (err) {
-    console.error("Error playing song:", err.message);
+    console.error("Error play song:", err.message);
     queue.songs.shift();
     if (queue.songs.length > 0) playSong(guildId);
   }
