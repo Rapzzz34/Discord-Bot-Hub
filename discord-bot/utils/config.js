@@ -27,4 +27,5 @@ function saveConfig(guildId, data) {
   fs.writeFileSync(CONFIG_FILE, JSON.stringify(all, null, 2));
 }
 
-module.exports = { loadConfig, saveConfig };
+const getConfig = loadConfig;
+module.exports = { loadConfig, saveConfig, getConfig };

@@ -25,5 +25,15 @@ module.exports = {
       });
       i++;
     }, 10000);
+
+    // Stats channel — update tiap 10 menit
+    const { updateStats }  = require("../commands/admin/statschannel");
+    const { loadConfig }   = require("../utils/config");
+    setInterval(async () => {
+      for (const guild of client.guilds.cache.values()) {
+        const cfg = loadConfig(guild.id);
+        if (cfg.statsChannel) await updateStats(guild, cfg);
+      }
+    }, 10 * 60 * 1000);
   },
 };

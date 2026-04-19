@@ -152,6 +152,38 @@ client.on("interactionCreate", async (interaction) => {
     return;
   }
 
+  // ── Tombol POLL ──────────────────────────────────────────────────────────
+  if (interaction.isButton() && interaction.customId.startsWith("poll_")) {
+    const parts  = interaction.customId.split("_"); // poll_<interactionId>_<idx>
+    const pollId = `poll_${parts[1]}`;
+    const idx    = parseInt(parts[2]);
+    const { activePolls } = require("./commands/utility/poll");
+    const poll   = activePolls.get(pollId);
+
+    if (!poll || poll.ended)
+      return interaction.reply({ content: "❌ Polling sudah selesai!", ephemeral: true });
+    if (poll.votes.has(interaction.user.id))
+      return interaction.reply({ content: "❌ Kamu sudah vote!", ephemeral: true });
+
+    poll.votes.set(interaction.user.id, idx);
+    poll.counts[idx]++;
+    return interaction.reply({ content: `✅ Vote masuk untuk **${poll.options[idx]}**!`, ephemeral: true });
+  }
+
+  // ── Tombol GIVEAWAY ───────────────────────────────────────────────────────
+  if (interaction.isButton() && interaction.customId.startsWith("gw_")) {
+    const { activeGW } = require("./commands/utility/giveaway");
+    const gw = activeGW.get(interaction.customId);
+
+    if (!gw || gw.ended)
+      return interaction.reply({ content: "❌ Giveaway sudah selesai!", ephemeral: true });
+    if (gw.peserta.has(interaction.user.id))
+      return interaction.reply({ content: "✅ Kamu sudah terdaftar!", ephemeral: true });
+
+    gw.peserta.add(interaction.user.id);
+    return interaction.reply({ content: `🎉 Kamu ikut giveaway **${gw.hadiah}**! (${gw.peserta.size} peserta)`, ephemeral: true });
+  }
+
   // ── Tombol vote Mafia siang ───────────────────────────────────────────────
   if (interaction.isButton() && interaction.customId.startsWith("mf_vote_")) {
     const parts    = interaction.customId.split("_");
