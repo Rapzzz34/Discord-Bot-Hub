@@ -1,381 +1,355 @@
 const {
-  SlashCommandBuilder,
-  EmbedBuilder,
-  PermissionFlagsBits,
+  SlashCommandBuilder, EmbedBuilder, PermissionFlagsBits,
+  ButtonBuilder, ButtonStyle, ActionRowBuilder,
 } = require("discord.js");
 const {
-  ROLES,
-  createGame,
-  getGame,
-  deleteGame,
-  addPlayer,
-  assignRoles,
-  getAlivePlayers,
-  getPlayersByRole,
-  checkWinCondition,
-  buildPhaseEmbed,
-  getRoleDistribution,
+  ROLES, createGame, getGame, deleteGame,
+  addPlayer, assignRoles,
+  getAlivePlayers, getPlayersByRole,
+  checkWinCondition, buildPlayerMenu,
 } = require("../../utils/werewolfManager");
 
-// ─── Helper: kirim ke channel ────────────────────────────────────────────────
-async function sendToChannel(guild, channelId, payload) {
+// ─── Export game logic agar bisa dipanggil dari index.js ─────────────────────
+// (dipakai oleh handler select menu di index.js)
+
+// ─── Helper kirim ke channel ─────────────────────────────────────────────────
+async function say(guild, channelId, payload) {
   try {
     const ch = guild.channels.cache.get(channelId);
     if (ch) await ch.send(payload);
   } catch {}
 }
 
-// ─── Helper: DM role ke pemain ───────────────────────────────────────────────
+// ─── DM role ke pemain ───────────────────────────────────────────────────────
 async function dmRole(guild, player) {
   try {
     const member = await guild.members.fetch(player.id);
-    const role = ROLES[player.role];
-    const desc =
-      player.role === "WEREWOLF"
-        ? "Kamu adalah **Serigala**! 🐺\nTujuanmu: bunuh warga sampai serigala mayoritas.\nMalam ini, vote siapa yang akan dibunuh dengan `/werewolf bunuh @player`."
-        : player.role === "SEER"
-        ? "Kamu adalah **Peramal**! 🔮\nKamu bisa cek apakah seseorang serigala atau tidak.\nMalam ini, gunakan `/werewolf cek @player`."
-        : player.role === "DOCTOR"
-        ? "Kamu adalah **Dokter**! 💉\nKamu bisa selamatkan satu orang setiap malam.\nMalam ini, gunakan `/werewolf lindungi @player`."
-        : player.role === "HUNTER"
-        ? "Kamu adalah **Pemburu**! 🏹\nJika kamu mati, kamu bisa membunuh satu orang sebelum mati.\nBersiaplah!"
-        : "Kamu adalah **Warga Biasa**! 🧑\nTujuanmu: temukan siapa serigalanya dan eliminasi mereka di siang hari.";
+    const role   = ROLES[player.role];
+
+    const tips = {
+      WEREWOLF: "🐺 Tujuanmu: bunuh warga hingga serigala jadi mayoritas.\nMalam nanti kamu akan dapat tombol rahasia di sini untuk memilih korban.",
+      SEER:     "🔮 Tiap malam kamu bisa mengintip peran satu orang.\nMalam nanti kamu akan dapat tombol rahasia di sini.",
+      DOCTOR:   "💉 Tiap malam kamu bisa melindungi satu orang dari serangan.\nMalam nanti kamu akan dapat tombol rahasia di sini.",
+      HUNTER:   "🏹 Jika kamu dibunuh, kamu bisa membawa satu orang bersamamu.",
+      VILLAGER: "🧑 Tugasmu: diskusi & vote eliminasi serigala di siang hari!",
+    };
+
     await member.send({
       embeds: [
         new EmbedBuilder()
           .setColor(player.role === "WEREWOLF" ? 0xed4245 : 0x57f287)
-          .setTitle(`🎮 Peranmu: ${role.name}`)
-          .setDescription(desc)
-          .setFooter({ text: "Jaga rahasiamu! Jangan bilang peranmu ke siapapun." }),
+          .setTitle(`🎭 Peranmu: ${role.name}`)
+          .setDescription(tips[player.role])
+          .setFooter({ text: "⚠️ Jangan kasih tau peranmu ke siapapun!" }),
       ],
     });
-  } catch {
-    // DM gagal (user blokir DM)
-  }
+  } catch {}
 }
 
-// ─── Fase Malam ──────────────────────────────────────────────────────────────
+// ─── FASE MALAM ───────────────────────────────────────────────────────────────
 async function startNight(game, guild) {
-  game.phase = "night";
+  game.phase  = "night";
   game.round++;
-  game.nightActions = { wwTarget: null, doctorSave: null, seerResult: null };
+  game.nightActions = { wwVotes: new Map(), doctorSave: null, seerResult: null };
 
   const alive = getAlivePlayers(game);
-  await sendToChannel(guild, game.channelId, {
+
+  await say(guild, game.channelId, {
     embeds: [
       new EmbedBuilder()
-        .setColor(0x2c2f33)
-        .setTitle(`🌙 Malam Ronde ${game.round} — Semua Tertidur...`)
+        .setColor(0x23272a)
+        .setTitle(`🌙 Malam ke-${game.round} — Semua Warga Tertidur...`)
         .setDescription(
-          "Desa tertidur... tapi ada yang bergerak di kegelapan.\n\n" +
-          "**🐺 Serigala** — `/werewolf bunuh @player`\n" +
-          "**🔮 Peramal** — `/werewolf cek @player`\n" +
-          "**💉 Dokter** — `/werewolf lindungi @player`\n\n" +
-          "⏰ Malam berakhir dalam **60 detik** atau ketika semua aksi selesai."
+          "Kegelapan menyelimuti desa...\n\n" +
+          "**🐺 Serigala, Peramal, dan Dokter** — cek DM kamu! Kamu dapat instruksi rahasia sekarang.\n\n" +
+          "🧑 Warga biasa: tidur dan tunggu fajar. ⏰ Malam berlangsung **60 detik**."
         )
-        .addFields({
-          name: "😴 Pemain Tidur",
-          value: alive.map((p) => `• ${p.username}`).join("\n"),
-        })
+        .addFields({ name: `😴 Pemain Tidur (${alive.length})`, value: alive.map(p => `• ${p.username}`).join("\n") })
         .setFooter({ text: `Ronde ${game.round} • Werewolf` }),
     ],
   });
 
-  // DM instruksi ke semua peran khusus
-  const wolves = getPlayersByRole(game, "WEREWOLF");
+  // DM ke peran khusus dengan select menu
+  await dmNightActions(game, guild);
+
+  game.nightTimer = setTimeout(() => endNight(game, guild), 60_000);
+}
+
+async function dmNightActions(game, guild) {
+  const wolves  = getPlayersByRole(game, "WEREWOLF");
   const doctors = getPlayersByRole(game, "DOCTOR");
-  const seers = getPlayersByRole(game, "SEER");
+  const seers   = getPlayersByRole(game, "SEER");
 
-  for (const p of [...wolves, ...doctors, ...seers]) {
+  // DM serigala
+  for (const wolf of wolves) {
     try {
-      const member = await guild.members.fetch(p.id);
-      const alive2 = getAlivePlayers(game).filter((x) => x.id !== p.id);
-      const listPemain = alive2.map((x) => x.username).join(", ");
-
-      let instruksi;
-      if (p.role === "WEREWOLF")
-        instruksi = `🐺 **Kamu Serigala!** Pilih korban malam ini.\nPemain hidup: **${listPemain}**\nKetik di channel server: \`/werewolf bunuh @player\``;
-      else if (p.role === "DOCTOR")
-        instruksi = `💉 **Kamu Dokter!** Siapa yang akan kamu selamatkan malam ini?\nPemain hidup: **${listPemain}**\nKetik di channel server: \`/werewolf lindungi @player\``;
-      else
-        instruksi = `🔮 **Kamu Peramal!** Siapa yang ingin kamu selidiki malam ini?\nPemain hidup: **${listPemain}**\nKetik di channel server: \`/werewolf cek @player\``;
-
+      const member = await guild.members.fetch(wolf.id);
+      const row = buildPlayerMenu(game, wolf.id, `ww_kill_${game.guildId}`, "Pilih korban malam ini...");
+      const allies = wolves.filter(w => w.id !== wolf.id).map(w => w.username).join(", ");
       await member.send({
         embeds: [
           new EmbedBuilder()
-            .setColor(0x2c2f33)
-            .setTitle(`🌙 Ronde ${game.round} — Giliran Aksimu!`)
-            .setDescription(instruksi),
+            .setColor(0xed4245)
+            .setTitle(`🌙 Ronde ${game.round} — Pilih Korban!`)
+            .setDescription(
+              `Kamu adalah **Serigala**! Siapa yang akan kamu bunuh malam ini?\n\n` +
+              (allies ? `🐺 Sesama serigala: **${allies}**\n` : "") +
+              `Pilih menggunakan menu di bawah. Jika banyak serigala, suara terbanyak yang menang.`
+            ),
         ],
+        components: [row],
       });
     } catch {}
   }
 
-  // Timer malam 60 detik
-  game.nightTimer = setTimeout(() => endNight(game, guild), 60_000);
+  // DM dokter
+  for (const doc of doctors) {
+    try {
+      const member = await guild.members.fetch(doc.id);
+      const row = buildPlayerMenu(game, null, `ww_protect_${game.guildId}`, "Pilih siapa yang kamu lindungi...");
+      await member.send({
+        embeds: [
+          new EmbedBuilder()
+            .setColor(0x57f287)
+            .setTitle(`🌙 Ronde ${game.round} — Lindungi Siapa?`)
+            .setDescription("Kamu adalah **Dokter**! Pilih satu orang untuk kamu selamatkan malam ini.\n\n_(kamu boleh lindungi dirimu sendiri)_"),
+        ],
+        components: [row],
+      });
+    } catch {}
+  }
+
+  // DM peramal
+  for (const seer of seers) {
+    try {
+      const member = await guild.members.fetch(seer.id);
+      const row = buildPlayerMenu(game, seer.id, `ww_check_${game.guildId}`, "Pilih siapa yang mau kamu intip...");
+      await member.send({
+        embeds: [
+          new EmbedBuilder()
+            .setColor(0x9b59b6)
+            .setTitle(`🌙 Ronde ${game.round} — Intip Siapa?`)
+            .setDescription("Kamu adalah **Peramal**! Pilih satu orang untuk kamu selidiki malam ini.\n\n_Hasilnya dikirim langsung ke DM kamu._"),
+        ],
+        components: [row],
+      });
+    } catch {}
+  }
 }
 
-// ─── Akhir Malam ─────────────────────────────────────────────────────────────
+// ─── AKHIR MALAM ─────────────────────────────────────────────────────────────
 async function endNight(game, guild) {
   if (game.nightTimer) clearTimeout(game.nightTimer);
   if (game.phase !== "night") return;
 
-  const { wwTarget, doctorSave } = game.nightActions;
+  // Hitung suara serigala (mayoritas)
+  const wwVoteMap = new Map();
+  for (const targetId of game.nightActions.wwVotes.values()) {
+    wwVoteMap.set(targetId, (wwVoteMap.get(targetId) || 0) + 1);
+  }
+  const wwTarget = wwVoteMap.size > 0
+    ? [...wwVoteMap.entries()].sort((a, b) => b[1] - a[1])[0][0]
+    : null;
+
+  const doctorSave = game.nightActions.doctorSave;
   let korban = null;
 
   if (wwTarget) {
     const target = game.players.get(wwTarget);
-    if (target && target.alive) {
+    if (target?.alive) {
       if (doctorSave === wwTarget) {
-        await sendToChannel(guild, game.channelId, {
+        await say(guild, game.channelId, {
           embeds: [
             new EmbedBuilder()
               .setColor(0x57f287)
-              .setTitle("🌅 Fajar Tiba!")
-              .setDescription(
-                "Semua warga terbangun dengan aman... Dokter berhasil menyelamatkan seseorang semalam! 💉✨\n\n" +
-                "Tidak ada yang mati malam ini!"
-              ),
+              .setTitle("🌅 Fajar Tiba — Semua Selamat!")
+              .setDescription("Warga terbangun... Semalam ada yang diserang, tapi **Dokter** berhasil menyelamatkannya! 💉✨\n\nTidak ada korban malam ini!"),
           ],
         });
       } else {
         target.alive = false;
         korban = target;
-        await sendToChannel(guild, game.channelId, {
+        await say(guild, game.channelId, {
           embeds: [
             new EmbedBuilder()
               .setColor(0xed4245)
-              .setTitle("🌅 Fajar Tiba — Ada Korban!")
+              .setTitle("🌅 Fajar Tiba — Ada Korban! 💀")
               .setDescription(
-                `Semua warga terbangun... dan menemukan **${target.username}** tewas! 💀\n\n` +
+                `Warga terbangun dan menemukan **${target.username}** tewas semalam...\n\n` +
                 `Peran almarhum: **${ROLES[target.role].name}**\n\n` +
-                "Diskusikan siapa pelakunya dan vote untuk eliminasi!"
+                `🗣️ Sekarang diskusikan siapa pelakunya! Gunakan \`/werewolf vote @player\` untuk eliminasi.`
               ),
           ],
         });
       }
     }
   } else {
-    await sendToChannel(guild, game.channelId, {
+    await say(guild, game.channelId, {
       embeds: [
         new EmbedBuilder()
           .setColor(0xfee75c)
-          .setTitle("🌅 Fajar Tiba!")
-          .setDescription("Serigala tidak berhasil membunuh malam ini... Semua selamat! 😮"),
+          .setTitle("🌅 Fajar Tiba — Tidak Ada Korban!")
+          .setDescription("Semua warga selamat malam ini... Serigala tidak berhasil menerkam siapapun! 😮"),
       ],
     });
   }
 
-  // Cek menang
   const winner = checkWinCondition(game);
   if (winner) return endGame(game, guild, winner);
-
-  // Mulai siang
   await startDay(game, guild);
 }
 
-// ─── Fase Siang ──────────────────────────────────────────────────────────────
+// ─── FASE SIANG ───────────────────────────────────────────────────────────────
 async function startDay(game, guild) {
   game.phase = "day";
   game.votes.clear();
 
   const alive = getAlivePlayers(game);
 
-  await sendToChannel(guild, game.channelId, {
+  // Buat tombol vote untuk setiap pemain hidup
+  const rows = [];
+  const chunks = [];
+  for (let i = 0; i < alive.length; i += 5) chunks.push(alive.slice(i, i + 5));
+  for (const chunk of chunks.slice(0, 5)) {
+    const row = new ActionRowBuilder().addComponents(
+      chunk.map(p =>
+        new ButtonBuilder()
+          .setCustomId(`ww_vote_${game.guildId}_${p.id}`)
+          .setLabel(`Vote: ${p.username}`)
+          .setStyle(ButtonStyle.Danger)
+      )
+    );
+    rows.push(row);
+  }
+
+  await say(guild, game.channelId, {
     embeds: [
       new EmbedBuilder()
         .setColor(0xfee75c)
-        .setTitle(`☀️ Siang Ronde ${game.round} — Waktu Diskusi!`)
+        .setTitle(`☀️ Siang Ronde ${game.round} — Diskusi & Vote!`)
         .setDescription(
-          "Waktunya berdiskusi dan mencari serigala! 🗣️\n\n" +
-          "Gunakan `/werewolf vote @player` untuk memilih siapa yang akan dieliminasi.\n" +
-          "⏰ Voting ditutup dalam **90 detik**!"
+          "Waktunya berdiskusi dan cari serigalanya! 🗣️\n\n" +
+          "Klik tombol di bawah untuk vote siapa yang dieliminasi.\n" +
+          "⏰ Voting ditutup dalam **90 detik** atau ketika semua sudah vote!"
         )
         .addFields({
           name: `👥 Pemain Hidup (${alive.length})`,
-          value: alive.map((p) => `• ${p.username}`).join("\n"),
+          value: alive.map(p => `• ${p.username}`).join("\n"),
         })
-        .setFooter({ text: "Mayoritas suara menentukan siapa yang tereliminasi!" }),
+        .setFooter({ text: "Suara terbanyak dieliminasi!" }),
     ],
+    components: rows,
   });
 
-  // Timer siang 90 detik
   game.dayTimer = setTimeout(() => endDay(game, guild), 90_000);
 }
 
-// ─── Akhir Siang ─────────────────────────────────────────────────────────────
+// ─── AKHIR SIANG ─────────────────────────────────────────────────────────────
 async function endDay(game, guild) {
   if (game.dayTimer) clearTimeout(game.dayTimer);
   if (game.phase !== "day") return;
 
-  const votes = game.votes;
   const voteCount = new Map();
-
-  for (const targetId of votes.values()) {
+  for (const targetId of game.votes.values()) {
     voteCount.set(targetId, (voteCount.get(targetId) || 0) + 1);
   }
 
   if (voteCount.size === 0) {
-    await sendToChannel(guild, game.channelId, {
-      embeds: [
-        new EmbedBuilder()
-          .setColor(0xfee75c)
-          .setTitle("🗳️ Voting Berakhir — Tidak Ada Vote!")
-          .setDescription("Tidak ada yang divote. Tidak ada yang tereliminasi hari ini. Malam tiba..."),
-      ],
+    await say(guild, game.channelId, {
+      embeds: [new EmbedBuilder().setColor(0xfee75c).setTitle("🗳️ Tidak Ada Vote!").setDescription("Tidak ada yang divote. Tidak ada yang dieliminasi. Malam tiba...")],
     });
     return startNight(game, guild);
   }
 
-  // Siapa yang paling banyak divote
-  const sorted = [...voteCount.entries()].sort((a, b) => b[1] - a[1]);
+  const sorted  = [...voteCount.entries()].sort((a, b) => b[1] - a[1]);
   const [topId, topCount] = sorted[0];
 
-  // Cek seri
+  // Seri → tidak ada yang dieliminasi
   if (sorted.length > 1 && sorted[1][1] === topCount) {
-    await sendToChannel(guild, game.channelId, {
-      embeds: [
-        new EmbedBuilder()
-          .setColor(0xfee75c)
-          .setTitle("🗳️ Voting Seri!")
-          .setDescription("Suara terbagi rata, tidak ada yang tereliminasi hari ini. Malam tiba..."),
-      ],
+    await say(guild, game.channelId, {
+      embeds: [new EmbedBuilder().setColor(0xfee75c).setTitle("🗳️ Voting Seri!").setDescription("Suara terbagi rata. Tidak ada yang dieliminasi hari ini. Malam tiba...")],
     });
     return startNight(game, guild);
   }
 
   const target = game.players.get(topId);
-  if (!target || !target.alive) return startNight(game, guild);
+  if (!target?.alive) return startNight(game, guild);
 
   target.alive = false;
 
-  const voteList = [...voteCount.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .map(([id, c]) => {
-      const p = game.players.get(id);
-      return `• ${p?.username || id}: **${c} suara**`;
-    })
+  const voteList = sorted
+    .map(([id, c]) => `• ${game.players.get(id)?.username || id}: **${c} suara**`)
     .join("\n");
 
-  await sendToChannel(guild, game.channelId, {
+  await say(guild, game.channelId, {
     embeds: [
       new EmbedBuilder()
         .setColor(0xff7f50)
         .setTitle("🗳️ Voting Berakhir!")
-        .setDescription(
-          `**${target.username}** dieliminasi oleh warga desa! ⚰️\n\nPerannya: **${ROLES[target.role].name}**`
-        )
+        .setDescription(`**${target.username}** dieliminasi warga! ⚰️\nPerannya: **${ROLES[target.role].name}**`)
         .addFields({ name: "📊 Hasil Vote", value: voteList }),
     ],
+    components: [],
   });
 
-  // Cek menang
   const winner = checkWinCondition(game);
   if (winner) return endGame(game, guild, winner);
-
   await startNight(game, guild);
 }
 
-// ─── Selesai ─────────────────────────────────────────────────────────────────
+// ─── SELESAI ──────────────────────────────────────────────────────────────────
 async function endGame(game, guild, winner) {
   game.phase = "ended";
-  const all = [...game.players.values()];
-  const wolves = all.filter((p) => p.role === "WEREWOLF");
-  const warga = all.filter((p) => p.role !== "WEREWOLF");
+  const all    = [...game.players.values()];
+  const wolves = all.filter(p => p.role === "WEREWOLF");
+  const warga  = all.filter(p => p.role !== "WEREWOLF");
 
-  await sendToChannel(guild, game.channelId, {
+  await say(guild, game.channelId, {
     embeds: [
       new EmbedBuilder()
         .setColor(winner === "warga" ? 0x57f287 : 0xed4245)
-        .setTitle(winner === "warga" ? "🎉 WARGA MENANG!" : "🐺 SERIGALA MENANG!")
-        .setDescription(
-          winner === "warga"
-            ? "Semua serigala berhasil dieliminasi! Desa aman kembali! 🏡✨"
-            : "Serigala berhasil menguasai desa... warga tidak bisa melawan! 🌙"
-        )
+        .setTitle(winner === "warga" ? "🎉 WARGA MENANG! 🎉" : "🐺 SERIGALA MENANG! 🐺")
+        .setDescription(winner === "warga"
+          ? "Semua serigala berhasil dieliminasi! Desa aman! 🏡✨"
+          : "Serigala berhasil menguasai desa... 🌙")
         .addFields(
-          {
-            name: "🐺 Serigala",
-            value: wolves.map((p) => `• ${p.username}`).join("\n") || "—",
-            inline: true,
-          },
-          {
-            name: "🧑 Warga",
-            value: warga.map((p) => `• ${p.username} (${ROLES[p.role].emoji})`).join("\n") || "—",
-            inline: true,
-          }
+          { name: "🐺 Serigala", value: wolves.map(p => `• ${p.username}`).join("\n") || "—", inline: true },
+          { name: "🧑 Warga",    value: warga.map(p => `• ${p.username} ${ROLES[p.role].emoji}`).join("\n") || "—", inline: true }
         )
-        .setFooter({ text: `Game selesai ronde ${game.round}` }),
+        .setFooter({ text: `Selesai ronde ${game.round}` }),
     ],
+    components: [],
   });
 
   deleteGame(game.guildId);
 }
 
-// ─── Command Utama ────────────────────────────────────────────────────────────
+// ─── Export fungsi game untuk dipanggil dari handler tombol ──────────────────
 module.exports = {
+  startNight, endNight, startDay, endDay, endGame,
+
   data: new SlashCommandBuilder()
     .setName("werewolf")
-    .setDescription("🐺 Main Werewolf — game sosial detektif!")
-    .addSubcommand((sub) =>
-      sub.setName("mulai").setDescription("🎮 Buat lobby game Werewolf baru")
+    .setDescription("🐺 Main Werewolf!")
+    .addSubcommand(s => s.setName("mulai").setDescription("🎮 Buka lobby Werewolf baru"))
+    .addSubcommand(s => s.setName("gabung").setDescription("🙋 Gabung ke lobby"))
+    .addSubcommand(s => s.setName("start").setDescription("▶️ Mulai game (host, min. 4 pemain)"))
+    .addSubcommand(s => s.setName("status").setDescription("📊 Lihat status game"))
+    .addSubcommand(s =>
+      s.setName("vote")
+        .setDescription("🗳️ Vote eliminasi (siang hari)")
+        .addUserOption(o => o.setName("target").setDescription("Siapa yang mau kamu vote?").setRequired(true))
     )
-    .addSubcommand((sub) =>
-      sub.setName("gabung").setDescription("🙋 Gabung ke lobby Werewolf")
-    )
-    .addSubcommand((sub) =>
-      sub.setName("start").setDescription("▶️ Mulai game (host only, minimal 4 pemain)")
-    )
-    .addSubcommand((sub) =>
-      sub.setName("status").setDescription("📊 Lihat status game sekarang")
-    )
-    .addSubcommand((sub) =>
-      sub
-        .setName("vote")
-        .setDescription("🗳️ Vote eliminasi seseorang (siang hari)")
-        .addUserOption((opt) =>
-          opt.setName("target").setDescription("Siapa yang mau kamu vote?").setRequired(true)
-        )
-    )
-    .addSubcommand((sub) =>
-      sub
-        .setName("bunuh")
-        .setDescription("🐺 [Serigala] Bunuh seseorang malam ini")
-        .addUserOption((opt) =>
-          opt.setName("target").setDescription("Pilih korban").setRequired(true)
-        )
-    )
-    .addSubcommand((sub) =>
-      sub
-        .setName("lindungi")
-        .setDescription("💉 [Dokter] Lindungi seseorang malam ini")
-        .addUserOption((opt) =>
-          opt.setName("target").setDescription("Siapa yang mau diselamatkan?").setRequired(true)
-        )
-    )
-    .addSubcommand((sub) =>
-      sub
-        .setName("cek")
-        .setDescription("🔮 [Peramal] Cek apakah seseorang serigala")
-        .addUserOption((opt) =>
-          opt.setName("target").setDescription("Siapa yang mau dicek?").setRequired(true)
-        )
-    )
-    .addSubcommand((sub) =>
-      sub.setName("hentikan").setDescription("⏹️ Hentikan game (admin/host)")
-    ),
+    .addSubcommand(s => s.setName("hentikan").setDescription("⏹️ Hentikan game (host/admin)")),
 
   async execute(interaction, client) {
-    const sub = interaction.options.getSubcommand();
+    const sub   = interaction.options.getSubcommand();
     const guild = interaction.guild;
-    const user = interaction.user;
+    const user  = interaction.user;
 
-    // ── /werewolf mulai ─────────────────────────────────────────────────────
+    // ── mulai ────────────────────────────────────────────────────────────────
     if (sub === "mulai") {
-      if (getGame(guild.id)) {
-        return interaction.reply({ content: "❌ Sudah ada game yang berjalan! Selesaikan dulu.", ephemeral: true });
-      }
-
+      if (getGame(guild.id)) return interaction.reply({ content: "❌ Sudah ada game! Selesaikan dulu.", ephemeral: true });
       const game = createGame(guild.id, interaction.channelId, user.id);
       addPlayer(guild.id, user);
 
@@ -386,57 +360,50 @@ module.exports = {
             .setTitle("🐺 Lobby Werewolf Dibuka!")
             .setDescription(
               `**${user.username}** membuka game Werewolf!\n\n` +
-              "Ketik `/werewolf gabung` untuk ikut!\n" +
-              "Butuh minimal **4 pemain** untuk mulai.\n\n" +
-              "Kalau sudah cukup, host ketik `/werewolf start`!"
+              "Ketik `/werewolf gabung` untuk ikutan!\n" +
+              "Minimal **4 pemain**, lalu host ketik `/werewolf start`.\n\n" +
+              "🌙 **Aksi malam** (bunuh/lindungi/intip) dilakukan lewat **DM rahasia**!\n" +
+              "☀️ **Vote siang** dilakukan lewat tombol di channel ini."
             )
             .addFields(
               { name: "👥 Pemain (1)", value: `• ${user.username}` },
-              {
-                name: "📋 Pembagian Peran",
-                value:
-                  "4 pemain: 1 Serigala, 1 Peramal, 1 Dokter, 1 Warga\n" +
-                  "5 pemain: 1 Serigala, 1 Peramal, 1 Dokter, 2 Warga\n" +
-                  "6-7 pemain: 2 Serigala, 1 Peramal, 1 Dokter, ...\n" +
-                  "8+ pemain: 3 Serigala, 1 Peramal, 1 Dokter, 1 Pemburu, ...",
-              }
+              { name: "📋 Pembagian Peran", value: "4 orang: 1🐺 1🔮 1💉 1🧑\n5 orang: 1🐺 1🔮 1💉 2🧑\n6-7 orang: 2🐺 1🔮 1💉 ...\n8+ orang: 3🐺 1🔮 1💉 1🏹 ..." },
             )
-            .setFooter({ text: "🎮 Werewolf • Detektif Desa" }),
+            .setFooter({ text: "Werewolf • Rahasia adalah senjatamu!" }),
         ],
       });
     }
 
-    // ── /werewolf gabung ────────────────────────────────────────────────────
+    // ── gabung ───────────────────────────────────────────────────────────────
     if (sub === "gabung") {
       const game = getGame(guild.id);
-      if (!game) return interaction.reply({ content: "❌ Belum ada lobby! Buat dulu dengan `/werewolf mulai`.", ephemeral: true });
+      if (!game)               return interaction.reply({ content: "❌ Belum ada lobby! Pakai `/werewolf mulai`.", ephemeral: true });
       if (game.phase !== "lobby") return interaction.reply({ content: "❌ Game sudah berjalan!", ephemeral: true });
 
       const result = addPlayer(guild.id, user);
-      if (result === "sudah") return interaction.reply({ content: "❌ Kamu sudah ada di lobby!", ephemeral: true });
+      if (result === "sudah") return interaction.reply({ content: "❌ Kamu sudah di lobby!", ephemeral: true });
 
       const players = [...game.players.values()];
       return interaction.reply({
         embeds: [
           new EmbedBuilder()
             .setColor(0x57f287)
-            .setTitle("✅ Bergabung ke Lobby!")
-            .setDescription(`**${user.username}** bergabung ke game!`)
-            .addFields({ name: `👥 Pemain (${players.length})`, value: players.map((p) => `• ${p.username}`).join("\n") })
-            .setFooter({ text: `Butuh minimal 4 pemain • Sekarang: ${players.length}` }),
+            .setTitle("✅ Bergabung!")
+            .setDescription(`**${user.username}** bergabung!`)
+            .addFields({ name: `👥 Pemain (${players.length})`, value: players.map(p => `• ${p.username}`).join("\n") })
+            .setFooter({ text: `Min. 4 pemain • Sekarang: ${players.length}` }),
         ],
       });
     }
 
-    // ── /werewolf start ─────────────────────────────────────────────────────
+    // ── start ────────────────────────────────────────────────────────────────
     if (sub === "start") {
       const game = getGame(guild.id);
       if (!game) return interaction.reply({ content: "❌ Belum ada lobby!", ephemeral: true });
-      if (game.hostId !== user.id && !interaction.member.permissions.has(PermissionFlagsBits.ManageGuild)) {
-        return interaction.reply({ content: "❌ Hanya host yang bisa memulai game!", ephemeral: true });
-      }
+      if (game.hostId !== user.id && !interaction.member.permissions.has(PermissionFlagsBits.ManageGuild))
+        return interaction.reply({ content: "❌ Hanya host yang bisa mulai!", ephemeral: true });
       if (game.phase !== "lobby") return interaction.reply({ content: "❌ Game sudah berjalan!", ephemeral: true });
-      if (game.players.size < 4) return interaction.reply({ content: `❌ Butuh minimal 4 pemain! Sekarang baru **${game.players.size}** orang.`, ephemeral: true });
+      if (game.players.size < 4) return interaction.reply({ content: `❌ Butuh minimal 4 pemain! Sekarang: **${game.players.size}**`, ephemeral: true });
 
       assignRoles(guild.id);
 
@@ -446,68 +413,58 @@ module.exports = {
             .setColor(0x5865f2)
             .setTitle("🎮 Game Dimulai!")
             .setDescription(
-              `**${game.players.size} pemain** siap bertanding!\n\n` +
-              "Peran sudah dibagikan via DM. Cek DM kamu sekarang!\n\n" +
-              "⚠️ Pastikan DM-mu terbuka agar bisa menerima instruksi malam hari!"
+              `**${game.players.size} pemain** siap!\n\n` +
+              "📩 Cek **DM kamu sekarang** — bot sudah kirim peranmu!\n" +
+              "⚠️ Pastikan DM terbuka biar bisa terima instruksi malam hari."
             )
-            .addFields({
-              name: "👥 Pemain",
-              value: [...game.players.values()].map((p) => `• ${p.username}`).join("\n"),
-            }),
+            .addFields({ name: "👥 Peserta", value: [...game.players.values()].map(p => `• ${p.username}`).join("\n") }),
         ],
       });
 
-      // DM role ke semua pemain
-      for (const player of game.players.values()) {
-        await dmRole(guild, player);
-      }
-
-      // Mulai fase malam pertama
+      for (const player of game.players.values()) await dmRole(guild, player);
       await startNight(game, guild);
       return;
     }
 
-    // ── /werewolf status ────────────────────────────────────────────────────
+    // ── status ───────────────────────────────────────────────────────────────
     if (sub === "status") {
       const game = getGame(guild.id);
       if (!game) return interaction.reply({ content: "❌ Tidak ada game yang berjalan.", ephemeral: true });
 
       const alive = getAlivePlayers(game);
-      const dead = [...game.players.values()].filter((p) => !p.alive);
+      const dead  = [...game.players.values()].filter(p => !p.alive);
+      const fase  = game.phase === "night" ? "🌙 Malam" : game.phase === "day" ? "☀️ Siang" : "🏠 Lobby";
 
       return interaction.reply({
         embeds: [
           new EmbedBuilder()
             .setColor(0x5865f2)
-            .setTitle(`📊 Status Game — ${game.phase === "night" ? "🌙 Malam" : game.phase === "day" ? "☀️ Siang" : "🏠 Lobby"} Ronde ${game.round}`)
+            .setTitle(`📊 Status Game — ${fase} Ronde ${game.round}`)
             .addFields(
-              { name: `👥 Hidup (${alive.length})`, value: alive.map((p) => `• ${p.username}`).join("\n") || "—", inline: true },
-              { name: `💀 Mati (${dead.length})`, value: dead.map((p) => `• ${p.username} (${ROLES[p.role].emoji})`).join("\n") || "—", inline: true }
-            )
-            .setFooter({ text: "Werewolf • Detektif Desa" }),
+              { name: `👥 Hidup (${alive.length})`, value: alive.map(p => `• ${p.username}`).join("\n") || "—", inline: true },
+              { name: `💀 Mati (${dead.length})`,   value: dead.map(p => `• ${p.username} ${ROLES[p.role].emoji}`).join("\n") || "—", inline: true }
+            ),
         ],
       });
     }
 
-    // ── /werewolf vote ──────────────────────────────────────────────────────
+    // ── vote ─────────────────────────────────────────────────────────────────
     if (sub === "vote") {
       const game = getGame(guild.id);
-      if (!game || game.phase !== "day") return interaction.reply({ content: "❌ Voting hanya bisa dilakukan saat siang hari!", ephemeral: true });
-      if (!game.players.has(user.id)) return interaction.reply({ content: "❌ Kamu bukan bagian dari game ini!", ephemeral: true });
+      if (!game || game.phase !== "day") return interaction.reply({ content: "❌ Voting hanya saat siang hari!", ephemeral: true });
+      if (!game.players.has(user.id)) return interaction.reply({ content: "❌ Kamu bukan peserta game ini!", ephemeral: true });
 
       const voter = game.players.get(user.id);
-      if (!voter.alive) return interaction.reply({ content: "❌ Pemain yang sudah mati tidak bisa vote!", ephemeral: true });
+      if (!voter.alive) return interaction.reply({ content: "❌ Pemain mati tidak bisa vote!", ephemeral: true });
 
       const target = interaction.options.getUser("target");
-      const targetPlayer = game.players.get(target.id);
-      if (!targetPlayer || !targetPlayer.alive) return interaction.reply({ content: "❌ Target tidak valid atau sudah mati!", ephemeral: true });
       if (target.id === user.id) return interaction.reply({ content: "❌ Tidak bisa vote diri sendiri!", ephemeral: true });
 
-      game.votes.set(user.id, target.id);
+      const targetPlayer = game.players.get(target.id);
+      if (!targetPlayer?.alive) return interaction.reply({ content: "❌ Target tidak valid atau sudah mati!", ephemeral: true });
 
-      // Cek semua sudah vote
+      game.votes.set(user.id, target.id);
       const alive = getAlivePlayers(game);
-      const totalVotes = game.votes.size;
 
       await interaction.reply({
         embeds: [
@@ -515,133 +472,23 @@ module.exports = {
             .setColor(0xff7f50)
             .setTitle("🗳️ Vote Masuk!")
             .setDescription(`**${voter.username}** vote untuk eliminasi **${targetPlayer.username}**!`)
-            .setFooter({ text: `Vote: ${totalVotes}/${alive.length}` }),
+            .setFooter({ text: `${game.votes.size}/${alive.length} suara masuk` }),
         ],
       });
 
-      if (totalVotes >= alive.length) {
+      if (game.votes.size >= alive.length) {
         clearTimeout(game.dayTimer);
         await endDay(game, guild);
       }
       return;
     }
 
-    // ── /werewolf bunuh (Serigala) ──────────────────────────────────────────
-    if (sub === "bunuh") {
-      const game = getGame(guild.id);
-      if (!game || game.phase !== "night") return interaction.reply({ content: "❌ Hanya bisa digunakan saat malam hari!", ephemeral: true });
-      if (!game.players.has(user.id)) return interaction.reply({ content: "❌ Kamu bukan bagian dari game ini!", ephemeral: true });
-
-      const player = game.players.get(user.id);
-      if (player.role !== "WEREWOLF") return interaction.reply({ content: "❌ Hanya Serigala yang bisa menggunakan perintah ini!", ephemeral: true });
-      if (!player.alive) return interaction.reply({ content: "❌ Kamu sudah mati!", ephemeral: true });
-
-      const target = interaction.options.getUser("target");
-      const targetPlayer = game.players.get(target.id);
-      if (!targetPlayer || !targetPlayer.alive) return interaction.reply({ content: "❌ Target tidak valid atau sudah mati!", ephemeral: true });
-      if (target.id === user.id) return interaction.reply({ content: "❌ Tidak bisa membunuh diri sendiri!", ephemeral: true });
-      if (targetPlayer.role === "WEREWOLF") return interaction.reply({ content: "❌ Tidak bisa membunuh sesama serigala!", ephemeral: true });
-
-      game.nightActions.wwTarget = target.id;
-
-      await interaction.reply({
-        embeds: [
-          new EmbedBuilder()
-            .setColor(0xed4245)
-            .setTitle("🐺 Target Dipilih!")
-            .setDescription(`Serigala memilih **${targetPlayer.username}** sebagai korban malam ini...`)
-            .setFooter({ text: "Hasil akan diumumkan saat fajar tiba." }),
-        ],
-        ephemeral: true,
-      });
-
-      await checkNightComplete(game, guild);
-      return;
-    }
-
-    // ── /werewolf lindungi (Dokter) ─────────────────────────────────────────
-    if (sub === "lindungi") {
-      const game = getGame(guild.id);
-      if (!game || game.phase !== "night") return interaction.reply({ content: "❌ Hanya bisa digunakan saat malam hari!", ephemeral: true });
-
-      const player = game.players.get(user.id);
-      if (!player || player.role !== "DOCTOR") return interaction.reply({ content: "❌ Hanya Dokter yang bisa menggunakan perintah ini!", ephemeral: true });
-      if (!player.alive) return interaction.reply({ content: "❌ Kamu sudah mati!", ephemeral: true });
-
-      const target = interaction.options.getUser("target");
-      const targetPlayer = game.players.get(target.id);
-      if (!targetPlayer || !targetPlayer.alive) return interaction.reply({ content: "❌ Target tidak valid!", ephemeral: true });
-
-      game.nightActions.doctorSave = target.id;
-
-      await interaction.reply({
-        embeds: [
-          new EmbedBuilder()
-            .setColor(0x57f287)
-            .setTitle("💉 Pasien Dilindungi!")
-            .setDescription(`Kamu memilih melindungi **${targetPlayer.username}** malam ini.`)
-            .setFooter({ text: "Semoga pilihanmu tepat!" }),
-        ],
-        ephemeral: true,
-      });
-
-      await checkNightComplete(game, guild);
-      return;
-    }
-
-    // ── /werewolf cek (Peramal) ─────────────────────────────────────────────
-    if (sub === "cek") {
-      const game = getGame(guild.id);
-      if (!game || game.phase !== "night") return interaction.reply({ content: "❌ Hanya bisa digunakan saat malam hari!", ephemeral: true });
-
-      const player = game.players.get(user.id);
-      if (!player || player.role !== "SEER") return interaction.reply({ content: "❌ Hanya Peramal yang bisa menggunakan perintah ini!", ephemeral: true });
-      if (!player.alive) return interaction.reply({ content: "❌ Kamu sudah mati!", ephemeral: true });
-
-      const target = interaction.options.getUser("target");
-      const targetPlayer = game.players.get(target.id);
-      if (!targetPlayer || !targetPlayer.alive) return interaction.reply({ content: "❌ Target tidak valid!", ephemeral: true });
-
-      const isWolf = targetPlayer.role === "WEREWOLF";
-      game.nightActions.seerResult = { checked: target.id, isWolf };
-
-      try {
-        const member = await guild.members.fetch(user.id);
-        await member.send({
-          embeds: [
-            new EmbedBuilder()
-              .setColor(isWolf ? 0xed4245 : 0x57f287)
-              .setTitle("🔮 Hasil Penglihatan!")
-              .setDescription(
-                isWolf
-                  ? `**${targetPlayer.username}** adalah 🐺 **SERIGALA**! Yakinkan warga untuk menyingkirkannya!`
-                  : `**${targetPlayer.username}** adalah 🧑 **WARGA** (bukan serigala). Aman!`
-              ),
-          ],
-        });
-      } catch {}
-
-      await interaction.reply({
-        embeds: [
-          new EmbedBuilder()
-            .setColor(0x9b59b6)
-            .setTitle("🔮 Visi Peramal!")
-            .setDescription(`Kamu memeriksa **${targetPlayer.username}**... hasilnya sudah dikirim ke DM kamu!`),
-        ],
-        ephemeral: true,
-      });
-
-      await checkNightComplete(game, guild);
-      return;
-    }
-
-    // ── /werewolf hentikan ──────────────────────────────────────────────────
+    // ── hentikan ─────────────────────────────────────────────────────────────
     if (sub === "hentikan") {
       const game = getGame(guild.id);
       if (!game) return interaction.reply({ content: "❌ Tidak ada game yang berjalan.", ephemeral: true });
-      if (game.hostId !== user.id && !interaction.member.permissions.has(PermissionFlagsBits.ManageGuild)) {
-        return interaction.reply({ content: "❌ Hanya host atau admin yang bisa menghentikan game!", ephemeral: true });
-      }
+      if (game.hostId !== user.id && !interaction.member.permissions.has(PermissionFlagsBits.ManageGuild))
+        return interaction.reply({ content: "❌ Hanya host/admin yang bisa hentikan game!", ephemeral: true });
 
       const all = [...game.players.values()];
       deleteGame(guild.id);
@@ -651,28 +498,10 @@ module.exports = {
           new EmbedBuilder()
             .setColor(0xed4245)
             .setTitle("⏹️ Game Dihentikan!")
-            .setDescription(`Game werewolf dihentikan oleh **${user.username}**.`)
-            .addFields({
-              name: "🎭 Peran Semua Pemain",
-              value: all.map((p) => `• ${p.username}: ${ROLES[p.role]?.name || "?"}`).join("\n") || "—",
-            }),
+            .setDescription(`Game dihentikan oleh **${user.username}**.`)
+            .addFields({ name: "🎭 Semua Peran", value: all.map(p => `• ${p.username}: ${ROLES[p.role]?.name || "?"}`).join("\n") || "—" }),
         ],
       });
     }
   },
 };
-
-// Cek apakah semua aksi malam sudah selesai
-async function checkNightComplete(game, guild) {
-  const wolves = getPlayersByRole(game, "WEREWOLF");
-  const doctors = getPlayersByRole(game, "DOCTOR");
-  const seers = getPlayersByRole(game, "SEER");
-
-  const wolfDone = wolves.length === 0 || game.nightActions.wwTarget !== null;
-  const doctorDone = doctors.length === 0 || game.nightActions.doctorSave !== null;
-  const seerDone = seers.length === 0 || game.nightActions.seerResult !== null;
-
-  if (wolfDone && doctorDone && seerDone) {
-    await endNight(game, guild);
-  }
-}

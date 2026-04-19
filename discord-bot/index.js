@@ -114,24 +114,138 @@ function getGameChannel(guild) {
 
 // ─── Handle Interaksi ────────────────────────────────────
 client.on("interactionCreate", async (interaction) => {
+  const { getGame, getGameByDM } = require("./utils/werewolfManager");
+  const { endNight, endDay }     = require("./commands/games/werewolf");
+
+  // ── Tombol vote siang (di channel) ───────────────────────────────────────
+  if (interaction.isButton() && interaction.customId.startsWith("ww_vote_")) {
+    const parts    = interaction.customId.split("_"); // ww_vote_guildId_targetId
+    const guildId  = parts[2];
+    const targetId = parts[3];
+    const game     = getGame(guildId);
+
+    if (!game || game.phase !== "day") return interaction.reply({ content: "❌ Voting sudah ditutup!", ephemeral: true });
+    if (!game.players.has(interaction.user.id)) return interaction.reply({ content: "❌ Kamu bukan peserta!", ephemeral: true });
+
+    const voter  = game.players.get(interaction.user.id);
+    if (!voter.alive) return interaction.reply({ content: "❌ Kamu sudah mati!", ephemeral: true });
+
+    const target = game.players.get(targetId);
+    if (!target?.alive) return interaction.reply({ content: "❌ Target tidak valid!", ephemeral: true });
+
+    game.votes.set(interaction.user.id, targetId);
+    const alive = require("./utils/werewolfManager").getAlivePlayers(game);
+
+    await interaction.reply({
+      content: `✅ Kamu vote **${target.username}** (${game.votes.size}/${alive.length})`,
+      ephemeral: true,
+    });
+
+    if (game.votes.size >= alive.length) {
+      clearTimeout(game.dayTimer);
+      await endDay(game, interaction.guild);
+    }
+    return;
+  }
+
+  // ── Select menu malam (di DM) ─────────────────────────────────────────────
+  if (interaction.isStringSelectMenu()) {
+    const customId = interaction.customId;
+    const guild    = client.guilds.cache.find(g => customId.includes(g.id));
+    if (!guild) return;
+
+    const game = getGame(guild.id);
+    if (!game || game.phase !== "night") {
+      return interaction.reply({ content: "❌ Malam sudah berakhir, terlambat!", ephemeral: true });
+    }
+
+    const targetId = interaction.values[0];
+    const actor    = game.players.get(interaction.user.id);
+    if (!actor?.alive) return interaction.reply({ content: "❌ Kamu sudah mati!", ephemeral: true });
+
+    // Serigala memilih korban
+    if (customId.startsWith("ww_kill_")) {
+      if (actor.role !== "WEREWOLF") return interaction.reply({ content: "❌ Bukan peranmu!", ephemeral: true });
+      const target = game.players.get(targetId);
+      game.nightActions.wwVotes.set(interaction.user.id, targetId);
+
+      await interaction.update({
+        embeds: [
+          new EmbedBuilder()
+            .setColor(0xed4245)
+            .setTitle("🐺 Korban Dipilih!")
+            .setDescription(`Kamu memilih **${target?.username}** sebagai korban malam ini.\n\n_Tunggu fajar tiba..._`)
+        ],
+        components: [],
+      });
+
+      // Cek apakah semua serigala sudah vote
+      const wolves = require("./utils/werewolfManager").getPlayersByRole(game, "WEREWOLF");
+      if (game.nightActions.wwVotes.size >= wolves.length) await checkAndEndNight(game, guild);
+      return;
+    }
+
+    // Dokter melindungi
+    if (customId.startsWith("ww_protect_")) {
+      if (actor.role !== "DOCTOR") return interaction.reply({ content: "❌ Bukan peranmu!", ephemeral: true });
+      const target = game.players.get(targetId);
+      game.nightActions.doctorSave = targetId;
+
+      await interaction.update({
+        embeds: [
+          new EmbedBuilder()
+            .setColor(0x57f287)
+            .setTitle("💉 Pasien Dilindungi!")
+            .setDescription(`Kamu melindungi **${target?.username}** malam ini.\n\n_Semoga pilihanmu tepat..._`)
+        ],
+        components: [],
+      });
+
+      await checkAndEndNight(game, guild);
+      return;
+    }
+
+    // Peramal mengintip
+    if (customId.startsWith("ww_check_")) {
+      if (actor.role !== "SEER") return interaction.reply({ content: "❌ Bukan peranmu!", ephemeral: true });
+      const target = game.players.get(targetId);
+      const isWolf = target?.role === "WEREWOLF";
+      game.nightActions.seerResult = { checked: targetId, isWolf };
+
+      await interaction.update({
+        embeds: [
+          new EmbedBuilder()
+            .setColor(isWolf ? 0xed4245 : 0x57f287)
+            .setTitle("🔮 Hasil Penglihatan!")
+            .setDescription(
+              isWolf
+                ? `**${target?.username}** adalah 🐺 **SERIGALA**! Yakinkan warga untuk menyingkirkannya!`
+                : `**${target?.username}** adalah 🧑 **WARGA** — bukan serigala. Aman!`
+            )
+        ],
+        components: [],
+      });
+
+      await checkAndEndNight(game, guild);
+      return;
+    }
+  }
+
+  // ── Slash command biasa ───────────────────────────────────────────────────
   if (!interaction.isChatInputCommand()) return;
   const command = client.commands.get(interaction.commandName);
   if (!command) return;
 
-  // ── Cek channel khusus untuk perintah game ────────────
+  // Cek channel khusus game
   if (GAME_COMMANDS.has(interaction.commandName)) {
     const gameChannel = getGameChannel(interaction.guild);
-
     if (gameChannel && interaction.channelId !== gameChannel.id) {
       return interaction.reply({
         embeds: [
           new EmbedBuilder()
             .setColor(0xed4245)
             .setTitle("🎮 Salah Channel!")
-            .setDescription(
-              `Perintah game hanya bisa digunakan di ${gameChannel}!\n\n` +
-              `Pergi ke ${gameChannel} dan coba lagi ya! 😊`
-            )
+            .setDescription(`Perintah game hanya bisa di ${gameChannel}! Pergi ke sana ya 😊`)
             .setFooter({ text: `/${interaction.commandName} • Khusus channel game` }),
         ],
         ephemeral: true,
@@ -151,6 +265,21 @@ client.on("interactionCreate", async (interaction) => {
     }
   }
 });
+
+// Cek apakah semua aksi malam selesai
+async function checkAndEndNight(game, guild) {
+  const { getPlayersByRole } = require("./utils/werewolfManager");
+  const { endNight }         = require("./commands/games/werewolf");
+  const wolves  = getPlayersByRole(game, "WEREWOLF");
+  const doctors = getPlayersByRole(game, "DOCTOR");
+  const seers   = getPlayersByRole(game, "SEER");
+
+  const wolfDone   = wolves.length  === 0 || game.nightActions.wwVotes.size >= wolves.length;
+  const doctorDone = doctors.length === 0 || game.nightActions.doctorSave !== null;
+  const seerDone   = seers.length   === 0 || game.nightActions.seerResult !== null;
+
+  if (wolfDone && doctorDone && seerDone) await endNight(game, guild);
+}
 
 // ─── Login Bot ───────────────────────────────────────────
 client.login(process.env.DISCORD_TOKEN);
