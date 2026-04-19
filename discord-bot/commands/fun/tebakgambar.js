@@ -1,5 +1,22 @@
-const { SlashCommandBuilder, EmbedBuilder } = require("discord.js");
+const { SlashCommandBuilder, EmbedBuilder, AttachmentBuilder } = require("discord.js");
 const { addCoins } = require("../../utils/economy");
+const https = require("https");
+const http  = require("http");
+
+function downloadImage(url) {
+  return new Promise((resolve, reject) => {
+    const proto = url.startsWith("https") ? https : http;
+    proto.get(url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; DiscordBot)" } }, (res) => {
+      if (res.statusCode === 301 || res.statusCode === 302) {
+        return downloadImage(res.headers.location).then(resolve).catch(reject);
+      }
+      const chunks = [];
+      res.on("data", c => chunks.push(c));
+      res.on("end", () => resolve(Buffer.concat(chunks)));
+      res.on("error", reject);
+    }).on("error", reject);
+  });
+}
 
 const SOAL = {
   bendera: [
@@ -99,15 +116,30 @@ module.exports = {
 
     activeSessions.set(interaction.channelId, true);
 
-    await interaction.reply({
+    await interaction.deferReply();
+
+    let imgBuffer;
+    try {
+      imgBuffer = await downloadImage(soal.url);
+    } catch (e) {
+      activeSessions.delete(interaction.channelId);
+      return interaction.editReply({ content: "❌ Gagal memuat gambar, coba lagi!" });
+    }
+
+    const ext        = soal.url.split(".").pop().split("?")[0].toLowerCase();
+    const validExt   = ["jpg","jpeg","png","gif","webp"].includes(ext) ? ext : "jpg";
+    const attachment = new AttachmentBuilder(imgBuffer, { name: `soal.${validExt}` });
+
+    await interaction.editReply({
       embeds: [
         new EmbedBuilder()
           .setColor(0x5865f2)
           .setTitle(info.label)
           .setDescription(`**Apa yang ada di gambar ini?**\n\nKetik jawabanmu langsung di chat!\n⏰ Waktu: **${info.waktu} detik** · 💰 Hadiah: **${hadiah} koin**`)
-          .setImage(soal.url)
+          .setImage(`attachment://soal.${validExt}`)
           .setFooter({ text: `Hint muncul dalam ${info.hint_time} detik...` }),
       ],
+      files: [attachment],
     });
 
     const collector = interaction.channel.createMessageCollector({
@@ -143,8 +175,7 @@ module.exports = {
             new EmbedBuilder()
               .setColor(0x57f287)
               .setTitle("🎉 BENAR!")
-              .setDescription(`**${msg.author.username}** menebak dengan tepat!\n\n🖼️ Jawabannya: **${soal.nama}**\n💰 **+${hadiah} koin** didapat!`)
-              .setThumbnail(soal.url),
+              .setDescription(`**${msg.author.username}** menebak dengan tepat!\n\n🖼️ Jawabannya: **${soal.nama}**\n💰 **+${hadiah} koin** didapat!`),
           ],
         });
       }
@@ -161,8 +192,7 @@ module.exports = {
               new EmbedBuilder()
                 .setColor(0xed4245)
                 .setTitle("⏰ Waktu Habis!")
-                .setDescription(`Tidak ada yang menebak dengan benar!\n\n🖼️ Jawabannya adalah: **${soal.nama}**`)
-                .setImage(soal.url),
+                .setDescription(`Tidak ada yang menebak dengan benar!\n\n🖼️ Jawabannya adalah: **${soal.nama}**`),
             ],
           });
         } catch {}
