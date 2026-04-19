@@ -1,0 +1,105 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-destructive: hsl(var(--destructive));
+
+  --font-sans: var(--app-font-sans);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+:root {
+  --background: 230 35% 7%;
+  --foreground: 220 20% 95%;
+  --border: 230 25% 18%;
+  --input: 230 25% 18%;
+  --ring: 235 86% 65%;
+  --card: 230 30% 10%;
+  --card-foreground: 220 20% 95%;
+  --primary: 235 86% 65%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 230 25% 18%;
+  --secondary-foreground: 220 20% 85%;
+  --muted: 230 25% 15%;
+  --muted-foreground: 220 15% 55%;
+  --accent: 271 91% 65%;
+  --accent-foreground: 0 0% 100%;
+  --destructive: 0 70% 55%;
+  --app-font-sans: 'Inter', 'Segoe UI', sans-serif;
+  --radius: 0.75rem;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    background-image: radial-gradient(ellipse at top, hsl(235 86% 15% / 0.4) 0%, transparent 60%),
+                      radial-gradient(ellipse at bottom right, hsl(271 91% 20% / 0.3) 0%, transparent 60%);
+    background-attachment: fixed;
+  }
+}
+
+@layer utilities {
+  .glow-blue {
+    box-shadow: 0 0 20px hsl(235 86% 65% / 0.3), 0 0 60px hsl(235 86% 65% / 0.1);
+  }
+  .glow-purple {
+    box-shadow: 0 0 20px hsl(271 91% 65% / 0.3), 0 0 60px hsl(271 91% 65% / 0.1);
+  }
+  .glow-green {
+    box-shadow: 0 0 20px hsl(142 71% 45% / 0.3), 0 0 60px hsl(142 71% 45% / 0.1);
+  }
+  .badge-blurple {
+    background: linear-gradient(135deg, hsl(235 86% 65%) 0%, hsl(271 91% 65%) 100%);
+  }
+  .card-hover {
+    transition: all 0.3s ease;
+  }
+  .card-hover:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 40px hsl(235 86% 65% / 0.2);
+  }
+  .section-divider {
+    background: linear-gradient(90deg, transparent, hsl(235 86% 65% / 0.5), hsl(271 91% 65% / 0.5), transparent);
+    height: 1px;
+  }
+  .text-blurple {
+    background: linear-gradient(135deg, hsl(235 86% 70%) 0%, hsl(271 91% 70%) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .online-dot {
+    background: hsl(142 71% 45%);
+    box-shadow: 0 0 8px hsl(142 71% 45% / 0.8);
+  }
+  .bot-tag {
+    background: hsl(235 86% 65%);
+    font-size: 0.65rem;
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-weight: 600;
+  }
+}
