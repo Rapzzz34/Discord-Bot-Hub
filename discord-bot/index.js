@@ -9,12 +9,9 @@ const {
 } = require("discord.js");
 const fs = require("fs");
 const path = require("path");
-const { Player } = require("discord-player");
-const { DefaultExtractors } = require("@discord-player/extractor");
 
-// ─── Validasi Token ─────────────────────────────────────
 if (!process.env.DISCORD_TOKEN) {
-  console.error("❌ ERROR: DISCORD_TOKEN tidak ditemukan di file .env!");
+  console.error("❌ ERROR: DISCORD_TOKEN tidak ditemukan!");
   process.exit(1);
 }
 
@@ -32,37 +29,6 @@ const client = new Client({
   partials: [Partials.Message, Partials.Channel, Partials.Reaction],
 });
 
-// ─── Musik Player ───────────────────────────────────────
-const player = new Player(client);
-player.extractors.loadMulti(DefaultExtractors).then(() => {
-  console.log("🎵 Music extractors berhasil dimuat!");
-});
-
-client.player = player;
-
-// ─── Event Musik Player ─────────────────────────────────
-player.events.on("playerStart", (queue, track) => {
-  queue.metadata.channel.send({
-    embeds: [
-      {
-        color: 0xff7f50,
-        title: "🎵 Sekarang Memutar",
-        description: `**[${track.title}](${track.url})**\nDurasi: \`${track.duration}\` | Diminta oleh: ${track.requestedBy}`,
-        thumbnail: { url: track.thumbnail },
-      },
-    ],
-  });
-});
-
-player.events.on("emptyQueue", (queue) => {
-  queue.metadata.channel.send("✅ **Antrian musik habis! Bot keluar dari voice channel.**");
-});
-
-player.events.on("error", (queue, error) => {
-  console.error(`❌ Error musik: ${error.message}`);
-  queue.metadata.channel.send(`❌ **Terjadi error: ${error.message}**`);
-});
-
 // ─── Load Commands ──────────────────────────────────────
 client.commands = new Collection();
 const slashCommands = [];
@@ -74,11 +40,15 @@ for (const folder of commandFolders) {
     .filter((f) => f.endsWith(".js"));
 
   for (const file of commandFiles) {
-    const command = require(path.join(__dirname, "commands", folder, file));
-    if ("data" in command && "execute" in command) {
-      client.commands.set(command.data.name, command);
-      slashCommands.push(command.data.toJSON());
-      console.log(`✅ Command dimuat: /${command.data.name}`);
+    try {
+      const command = require(path.join(__dirname, "commands", folder, file));
+      if ("data" in command && "execute" in command) {
+        client.commands.set(command.data.name, command);
+        slashCommands.push(command.data.toJSON());
+        console.log(`✅ Command dimuat: /${command.data.name}`);
+      }
+    } catch (err) {
+      console.log(`⚠️ Gagal load command ${file}: ${err.message}`);
     }
   }
 }
@@ -96,15 +66,10 @@ const rest = new REST().setToken(process.env.DISCORD_TOKEN);
         ),
         { body: slashCommands }
       );
-      console.log(`✅ ${slashCommands.length} slash commands berhasil didaftarkan ke server!`);
-    } else {
-      await rest.put(Routes.applicationCommands(process.env.DISCORD_CLIENT_ID), {
-        body: slashCommands,
-      });
-      console.log(`✅ ${slashCommands.length} slash commands didaftarkan secara global!`);
+      console.log(`✅ ${slashCommands.length} slash commands terdaftar!`);
     }
   } catch (error) {
-    console.error("❌ Gagal daftarkan slash commands:", error);
+    console.error("❌ Gagal daftarkan commands:", error.message);
   }
 })();
 
@@ -126,14 +91,13 @@ for (const file of eventFiles) {
 // ─── Handle Interaksi ───────────────────────────────────
 client.on("interactionCreate", async (interaction) => {
   if (!interaction.isChatInputCommand()) return;
-
   const command = client.commands.get(interaction.commandName);
   if (!command) return;
 
   try {
     await command.execute(interaction, client);
   } catch (error) {
-    console.error(`❌ Error saat menjalankan /${interaction.commandName}:`, error);
+    console.error(`❌ Error /${interaction.commandName}:`, error.message);
     const msg = { content: "❌ Terjadi error saat menjalankan perintah!", ephemeral: true };
     if (interaction.replied || interaction.deferred) {
       await interaction.followUp(msg);

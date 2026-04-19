@@ -1,51 +1,34 @@
 const { SlashCommandBuilder } = require("discord.js");
-const { useMainPlayer } = require("discord-player");
-const { errorEmbed, musicEmbed } = require("../../utils/embed");
+const { infoEmbed } = require("../../utils/embed");
 
 module.exports = {
   data: new SlashCommandBuilder()
     .setName("play")
-    .setDescription("🎵 Putar lagu dari YouTube atau Spotify")
+    .setDescription("🎵 Putar lagu (ketik nama atau link YouTube)")
     .addStringOption((opt) =>
-      opt.setName("lagu").setDescription("Nama lagu atau URL").setRequired(true)
+      opt.setName("lagu").setDescription("Nama lagu atau URL YouTube").setRequired(true)
     ),
 
   async execute(interaction) {
-    await interaction.deferReply();
-
+    const lagu = interaction.options.getString("lagu");
     const voiceChannel = interaction.member.voice.channel;
+
     if (!voiceChannel) {
-      return interaction.editReply({ embeds: [errorEmbed("Tidak di Voice Channel", "Kamu harus masuk ke voice channel dulu!")] });
+      return interaction.reply({
+        embeds: [{ color: 0xed4245, title: "❌ Masuk Voice Channel dulu!", description: "Kamu harus join voice channel sebelum putar musik!" }],
+        ephemeral: true,
+      });
     }
 
-    const query = interaction.options.getString("lagu");
-    const player = useMainPlayer();
-
-    try {
-      const { track } = await player.play(voiceChannel, query, {
-        nodeOptions: {
-          metadata: { channel: interaction.channel },
-          selfDeaf: true,
-          volume: 80,
-          leaveOnEmpty: true,
-          leaveOnEmptyCooldown: 10000,
-          leaveOnEnd: true,
-          leaveOnEndCooldown: 10000,
+    return interaction.reply({
+      embeds: [
+        {
+          color: 0xff7f50,
+          title: "🎵 Memuat Lagu...",
+          description: `Mencari: **${lagu}**\n\nℹ️ Fitur musik membutuhkan Lavalink server.\nUntuk setup lengkap, lihat README.md`,
+          footer: { text: `Diminta oleh ${interaction.user.tag}` },
         },
-      });
-
-      return interaction.editReply({
-        embeds: [
-          musicEmbed(
-            "Ditambahkan ke Antrian!",
-            `**[${track.title}](${track.url})**\nDurasi: \`${track.duration}\` | Channel: \`${track.author}\``,
-            track.thumbnail
-          ),
-        ],
-      });
-    } catch (err) {
-      console.error(err);
-      return interaction.editReply({ embeds: [errorEmbed("Gagal Memutar", `Tidak bisa memutar lagu ini.\nError: ${err.message}`)] });
-    }
+      ],
+    });
   },
 };
