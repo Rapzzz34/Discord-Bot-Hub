@@ -1,0 +1,25 @@
+const { EmbedBuilder } = require("discord.js");
+
+module.exports = {
+  name: "guildMemberRemove",
+  async execute(member, client) {
+    const channel =
+      member.guild.channels.cache.find((c) => c.name.includes("general")) ||
+      member.guild.channels.cache.find((c) => c.name.includes("perkenalan"));
+
+    if (!channel) return;
+
+    const embed = new EmbedBuilder()
+      .setColor(0xed4245)
+      .setTitle("👋 Member Keluar")
+      .setDescription(
+        `**${member.user.tag}** telah meninggalkan server.\n\n` +
+        `Sampai jumpa! 👋\n` +
+        `Server sekarang memiliki **${member.guild.memberCount}** member.`
+      )
+      .setThumbnail(member.user.displayAvatarURL({ dynamic: true }))
+      .setTimestamp();
+
+    await channel.send({ embeds: [embed] });
+  },
+};
