@@ -1,4 +1,4 @@
-const { ActivityType } = require("discord.js");
+const { ActivityType, EmbedBuilder } = require("discord.js");
 
 module.exports = {
   name: "ready",
@@ -124,5 +124,55 @@ module.exports = {
         if (cfg.statsChannel) await updateStats(guild, cfg);
       }
     }, 10 * 60 * 1000);
+
+    // ── Motivasi Harian — cek setiap menit, kirim di jam yang dikonfigurasi ──
+    const { kirimMotivasi } = require("../commands/admin/motivasi");
+    const OpenAI = require("openai");
+    const motivasiAI = new OpenAI({ baseURL:process.env.AI_INTEGRATIONS_OPENAI_BASE_URL, apiKey:process.env.AI_INTEGRATIONS_OPENAI_API_KEY });
+    let lastMotivasiDay = {};
+    setInterval(async () => {
+      const now = new Date();
+      for (const guild of client.guilds.cache.values()) {
+        const cfg = loadConfig(guild.id);
+        if (!cfg.motivasiChannelId) continue;
+        const jam   = cfg.motivasiJam ?? 7;
+        const today = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+        if (now.getHours() === jam && lastMotivasiDay[guild.id] !== today) {
+          lastMotivasiDay[guild.id] = today;
+          const ch = guild.channels.cache.get(cfg.motivasiChannelId);
+          if (ch) await kirimMotivasi(guild, ch, motivasiAI).catch(() => {});
+        }
+      }
+    }, 60 * 1000);
+
+    // ── Pajak Koin — potong 1-2% koin idle setiap 7 hari ────────────────────
+    const fs   = require("fs");
+    const path = require("path");
+    const EDATA = path.join(__dirname, "../data/economy.json");
+    const PAJAK_INTERVAL = 7 * 24 * 60 * 60 * 1000;
+    setInterval(async () => {
+      try {
+        let econ = JSON.parse(fs.readFileSync(EDATA,"utf8"));
+        let pajakTotal = 0;
+        for (const uid of Object.keys(econ)) {
+          const koin = econ[uid].coins || 0;
+          if (koin > 500) {
+            const pct  = (Math.random() * 0.01) + 0.01; // 1-2%
+            const potong = Math.floor(koin * pct);
+            econ[uid].coins -= potong;
+            pajakTotal += potong;
+          }
+        }
+        fs.writeFileSync(EDATA, JSON.stringify(econ,null,2));
+        console.log(`💸 Pajak mingguan: ${pajakTotal} koin dipotong dari semua member`);
+        // Umumkan di server
+        for (const guild of client.guilds.cache.values()) {
+          const cfg = loadConfig(guild.id);
+          const ch  = cfg.motivasiChannelId ? guild.channels.cache.get(cfg.motivasiChannelId) : null;
+          if (ch) await ch.send({ embeds:[new EmbedBuilder().setColor(0xfee75c).setTitle("💸 Pajak Mingguan!")
+            .setDescription(`Pemerintah server memungut pajak **1-2%** dari koin yang diam-diam di dompet!\n\nTotal pajak: **${pajakTotal.toLocaleString()} koin**\n\nAktif terus dan habisin koinmu sebelum kena pajak lagi minggu depan! 😏`)] });
+        }
+      } catch(e) { console.error("Pajak error:", e.message); }
+    }, PAJAK_INTERVAL);
   },
 };

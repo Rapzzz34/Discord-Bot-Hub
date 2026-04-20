@@ -406,6 +406,42 @@ client.on("interactionCreate", async (interaction) => {
     }
   }
 
+  // ── NIKAH ────────────────────────────────────────────────────────────────
+  if (interaction.isButton() && interaction.customId.startsWith("nikah_acc_")) {
+    const nikah  = require("./commands/fun/nikah");
+    const gameId = interaction.customId.slice("nikah_acc_".length);
+    return nikah.handleAcc(interaction, gameId);
+  }
+  if (interaction.isButton() && interaction.customId.startsWith("nikah_tolak_")) {
+    const nikah  = require("./commands/fun/nikah");
+    const gameId = interaction.customId.slice("nikah_tolak_".length);
+    return nikah.handleTolak(interaction, gameId);
+  }
+
+  // ── DUNGEON ───────────────────────────────────────────────────────────────
+  if (interaction.isButton() && interaction.customId.startsWith("dg_join_")) {
+    const dg     = require("./commands/games/dungeon");
+    const gameId = interaction.customId.slice("dg_join_".length);
+    return dg.handleJoin(interaction, gameId);
+  }
+  if (interaction.isButton() && interaction.customId.startsWith("dg_mulai_")) {
+    const dg     = require("./commands/games/dungeon");
+    const gameId = interaction.customId.slice("dg_mulai_".length);
+    return dg.handleMulaiRaid(interaction, gameId);
+  }
+  if (interaction.isButton() && interaction.customId.startsWith("dg_serang_")) {
+    const dg     = require("./commands/games/dungeon");
+    const gameId = interaction.customId.slice("dg_serang_".length);
+    return dg.handleSerang(interaction, gameId);
+  }
+
+  // ── DEBAT AI ──────────────────────────────────────────────────────────────
+  if (interaction.isButton() && interaction.customId.startsWith("debat_argumen_")) {
+    const debat  = require("./commands/fun/debat");
+    const gameId = interaction.customId.slice("debat_argumen_".length);
+    return debat.handleArgumen(interaction, gameId);
+  }
+
   // ── Slash command biasa ───────────────────────────────────────────────────
   if (!interaction.isChatInputCommand()) return;
   const command = client.commands.get(interaction.commandName);

@@ -25,7 +25,7 @@ module.exports = {
     const config = getConfig(message.guild.id);
     const userId = message.author.id;
 
-    // ── Automod ───────────────────────────────────────────────────────────────
+    // ── Automod: kata terlarang ───────────────────────────────────────────────
     if (config.automod?.aktif && config.automod.kata?.length > 0) {
       const content = message.content.toLowerCase();
       const found   = config.automod.kata.find(k => content.includes(k));
@@ -44,6 +44,41 @@ module.exports = {
         return;
       }
     }
+
+    // ── Automod: Anti-invite link Discord ────────────────────────────────────
+    if (config.antiInvite) {
+      const inviteRegex = /(discord\.gg|discord\.com\/invite|discordapp\.com\/invite)\/\S+/i;
+      if (inviteRegex.test(message.content)) {
+        try {
+          await message.delete();
+          const warn = await message.channel.send({
+            embeds: [new EmbedBuilder().setColor(0xed4245)
+              .setDescription(`🔗 ${message.author} dilarang mengirim invite link Discord lain di server ini!`)],
+          });
+          setTimeout(() => warn.delete().catch(() => {}), 6000);
+        } catch {}
+        return;
+      }
+    }
+
+    // ── Sticky message: repost ────────────────────────────────────────────────
+    try {
+      const stickyData = require("../data/sticky.json");
+      const sticky = stickyData[message.guild.id]?.[message.channelId];
+      if (sticky && message.id !== sticky.msgId) {
+        const fs   = require("fs");
+        const path = require("path");
+        const SDATA = path.join(__dirname, "../data/sticky.json");
+        // Hapus pesan sticky lama
+        try { await (await message.channel.messages.fetch(sticky.msgId)).delete(); } catch {}
+        const embed = new EmbedBuilder().setColor(0xfee75c).setTitle("📌 Pesan Penting").setDescription(sticky.pesan).setFooter({ text:"📌 Sticky Message" });
+        const newMsg = await message.channel.send({ embeds:[embed] });
+        let allSticky = {}; try { allSticky = JSON.parse(fs.readFileSync(SDATA,"utf8")); } catch {}
+        if (!allSticky[message.guild.id]) allSticky[message.guild.id] = {};
+        allSticky[message.guild.id][message.channelId].msgId = newMsg.id;
+        fs.writeFileSync(SDATA, JSON.stringify(allSticky,null,2));
+      }
+    } catch {}
 
     // ── Hapus AFK saat user nulis pesan ──────────────────────────────────────
     try {
@@ -115,12 +150,28 @@ module.exports = {
       }
     }
 
+    // ── Misi: tracking pesan ─────────────────────────────────────────────────
+    try {
+      const { trackProgress } = require("../commands/utility/misi");
+      trackProgress(userId, "chat10",  1);
+      trackProgress(userId, "chat100", 1);
+    } catch {}
+
     // ── Sistem XP (cooldown 1 menit per user) ────────────────────────────────
     const lastXP = XP_COOLDOWN.get(userId) || 0;
     if (Date.now() - lastXP < 60_000) return;
     XP_COOLDOWN.set(userId, Date.now());
 
-    const amount = Math.floor(Math.random() * 11) + 10; // 10-20 XP
+    // Class bonus: Mage dapat XP x1.5
+    let xpMult = 1;
+    try {
+      const fs   = require("fs");
+      const path = require("path");
+      const econ = JSON.parse(fs.readFileSync(path.join(__dirname,"../data/economy.json"),"utf8"));
+      if (econ[userId]?.class === "mage") xpMult = 1.5;
+    } catch {}
+
+    const amount = Math.floor((Math.floor(Math.random() * 11) + 10) * xpMult); // 10-20 XP × bonus
     const { leveledUp, newLevel } = addXP(userId, message.author.username, amount);
 
     if (leveledUp) {

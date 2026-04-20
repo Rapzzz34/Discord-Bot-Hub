@@ -51,12 +51,18 @@ module.exports = {
 
     await welcomeChannel.send({ embeds: [welcomeEmbed] });
 
-    // Auto-role Member
+    // Auto-role dari config (/autorole set)
     try {
-      const memberRole = member.guild.roles.cache.find((r) => r.name === "👤 Member");
-      if (memberRole) await member.roles.add(memberRole);
+      if (config.autoRoleId) {
+        const autoRole = member.guild.roles.cache.get(config.autoRoleId);
+        if (autoRole) await member.roles.add(autoRole);
+      } else {
+        // Fallback: cari role "Member" otomatis
+        const memberRole = member.guild.roles.cache.find((r) => r.name === "👤 Member");
+        if (memberRole) await member.roles.add(memberRole);
+      }
     } catch (err) {
-      console.error("❌ Gagal kasih role member:", err.message);
+      console.error("❌ Gagal kasih auto role:", err.message);
     }
   },
 };
