@@ -199,8 +199,11 @@ module.exports = {
         fs.writeFileSync(EDATA,JSON.stringify(econ,null,2));
         for (const guild of client.guilds.cache.values()) {
           const cfg = loadConfig(guild.id);
-          const ch  = cfg.motivasiChannelId ? guild.channels.cache.get(cfg.motivasiChannelId) : 
-            guild.channels.cache.find(c=>c.name.includes("general")||c.name.includes("umum"));
+          const ch  = cfg.hadiahChannelId      ? guild.channels.cache.get(cfg.hadiahChannelId) :
+            cfg.motivasiChannelId               ? guild.channels.cache.get(cfg.motivasiChannelId) :
+            guild.channels.cache.find(c=>c.name.includes("bot-commands")) ||
+            guild.channels.cache.find(c=>c.name.includes("giveaway")) ||
+            guild.channels.cache.find(c=>c.name.includes("pengumuman"));
           if (ch) await ch.send({ embeds:[new EmbedBuilder().setColor(0xf1c40f).setTitle("🎁 Drop Hadiah Acak!")
             .setDescription(`<@${lucky}> beruntung! Bot bagi-bagi **+${bonus} koin** secara random!\n\nAktif terus biar sering dapet~ 🎉`)] }).catch(()=>{});
         }
