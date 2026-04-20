@@ -27,8 +27,26 @@ module.exports = {
     data[req.guildId][req.userId]   = { partner: req.targetId, since: Date.now() };
     data[req.guildId][req.targetId] = { partner: req.userId,   since: Date.now() };
     save(data);
-    await interaction.update({ embeds: [new EmbedBuilder().setColor(0xff6b9d).setTitle("💍 RESMI MENIKAH!")
-      .setDescription(`🎊 <@${req.userId}> dan <@${req.targetId}> sekarang resmi jadi pasangan!\n\nSelamat menempuh hidup baru~ ❤️`)], components: [] });
+
+    // Update pesan lamaran (hapus tombol)
+    await interaction.update({ embeds: [new EmbedBuilder().setColor(0xff6b9d).setTitle("💍 Lamaran Diterima!")
+      .setDescription(`<@${req.targetId}> menerima lamaran <@${req.userId}>! 🥹`)], components: [] });
+
+    // Umumkan ke semua orang di channel yang sama
+    await interaction.channel.send({
+      content: `@everyone`,
+      embeds: [new EmbedBuilder()
+        .setColor(0xff6b9d)
+        .setTitle("💍🎊 PERNIKAHAN BARU! 🎊💍")
+        .setDescription(
+          `Dengan bangga kami umumkan...\n\n` +
+          `**<@${req.userId}>** dan **<@${req.targetId}>** resmi menjadi pasangan!\n\n` +
+          `🥂 Selamat menempuh hidup baru!\n` +
+          `❤️ Semoga langgeng dan bahagia selalu~`
+        )
+        .setFooter({ text: "Ketik /nikah status untuk lihat info pasanganmu!" })
+        .setTimestamp()],
+    });
   },
 
   async handleTolak(interaction, reqId) {

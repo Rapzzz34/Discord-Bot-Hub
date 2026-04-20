@@ -1,1 +1,56 @@
-{}
+{
+  "1351533559726346341": {
+    "daily": {
+      "chat10": {
+        "progress": 10,
+        "done": true,
+        "claimed": false
+      }
+    },
+    "weekly": {
+      "chat100": {
+        "progress": 21,
+        "done": false,
+        "claimed": false
+      }
+    },
+    "lastDailyReset": 1776654320512,
+    "lastWeeklyReset": 1776654320512
+  },
+  "1401018061401620572": {
+    "daily": {
+      "chat10": {
+        "progress": 1,
+        "done": false,
+        "claimed": false
+      }
+    },
+    "weekly": {
+      "chat100": {
+        "progress": 1,
+        "done": false,
+        "claimed": false
+      }
+    },
+    "lastDailyReset": 1776654352745,
+    "lastWeeklyReset": 1776654352745
+  },
+  "1443785676024844361": {
+    "daily": {
+      "chat10": {
+        "progress": 10,
+        "done": true,
+        "claimed": false
+      }
+    },
+    "weekly": {
+      "chat100": {
+        "progress": 24,
+        "done": false,
+        "claimed": false
+      }
+    },
+    "lastDailyReset": 1776654362750,
+    "lastWeeklyReset": 1776654362750
+  }
+}
