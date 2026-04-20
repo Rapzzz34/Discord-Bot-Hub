@@ -32,6 +32,22 @@ module.exports = {
     const config = getConfig(message.guild.id);
     const userId = message.author.id;
 
+    // ── Filter: ketik "y" doang → Rapp marah 😤 ──────────────────────────────
+    if (/^y+\.?!?$/i.test(message.content.trim()) && message.content.trim().length <= 3) {
+      try {
+        await message.delete();
+        const warn = await message.channel.send({
+          embeds: [new EmbedBuilder()
+            .setColor(0xed4245)
+            .setTitle("😤 RAPP MARAH!")
+            .setDescription(`${message.author} **DILARANG ngetik "y" doang!!**\n\nNgetik yang bener dong, masa chat cuma satu huruf 💢\nRapp ga suka yang males-malesan!`)
+            .setFooter({ text: "Ketik dengan benar ya!" })],
+        });
+        setTimeout(() => warn.delete().catch(() => {}), 6000);
+      } catch {}
+      return;
+    }
+
     // ── Filter: hapus pesan minta kirfot/foto/pic diam-diam ──────────────────
     const KIRFOT_KEYWORDS = [
       "kirfot","kirim foto","kirim pic","kirim gambar","send foto","send pic",
