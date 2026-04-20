@@ -32,6 +32,21 @@ module.exports = {
     const config = getConfig(message.guild.id);
     const userId = message.author.id;
 
+    // ── Filter: hapus pesan minta kirfot/foto/pic diam-diam ──────────────────
+    const KIRFOT_KEYWORDS = [
+      "kirfot","kirim foto","kirim pic","kirim gambar","send foto","send pic",
+      "send photo","kirim selfie","send selfie","foto dong","fotonya dong",
+      "kirimin foto","kirimin pic","kirim dp","send dp","kirim pfp","send pfp",
+      "foto kamu","foto lo","foto lu","fotomu","fotoin","foto nya",
+      "gambar kamu","gambar lo","pic dong","picnya","kirim poto","kirpoto",
+      "kirim potret","lihat foto","liat foto","liat pic","show foto","show pic",
+    ];
+    const msgLower = message.content.toLowerCase();
+    if (KIRFOT_KEYWORDS.some(k => msgLower.includes(k))) {
+      message.delete().catch(() => {});
+      return;
+    }
+
     // ── Channel restriction: hanya channel tertentu boleh chat bebas ──────────
     const CHAT_ALLOWED = ["general","umum","off-topic","offtopic","perkenalan","admin-chat","admin_chat"];
     const isAdminBypass = message.member?.permissions?.has("ManageMessages");
