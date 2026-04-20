@@ -85,6 +85,9 @@ module.exports = {
       const afkCmd = require("../commands/utility/afk");
       if (afkCmd.afkStore.has(userId)) {
         afkCmd.afkStore.delete(userId);
+        const all = afkCmd.loadAfk();
+        delete all[userId];
+        afkCmd.saveAfk(all);
         const notif = await message.channel.send({
           embeds: [
             new EmbedBuilder()

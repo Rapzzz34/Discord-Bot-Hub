@@ -1,1 +1,13 @@
-{}
+{
+  "1351533559726346341": {
+    "jenis": "kelinci",
+    "nama": "Tutu",
+    "level": 1,
+    "xp": 5,
+    "hunger": 100,
+    "happiness": 100,
+    "lastFed": 1776657396364,
+    "lastPlay": 1776657381735,
+    "adopted": 1776657381735
+  }
+}

@@ -509,6 +509,24 @@ client.on("interactionCreate", async (interaction) => {
     }
   }
 
+  // ── Hapus AFK saat user pakai slash command ──────────────────────────────
+  if (interaction.commandName !== "afk") {
+    try {
+      const afkCmd = require("./commands/utility/afk");
+      const uid = interaction.user.id;
+      if (afkCmd.afkStore.has(uid)) {
+        afkCmd.afkStore.delete(uid);
+        const all = afkCmd.loadAfk();
+        delete all[uid];
+        afkCmd.saveAfk(all);
+        await interaction.channel?.send({
+          embeds: [new EmbedBuilder().setColor(0x57f287)
+            .setDescription(`✅ ${interaction.user} selamat datang kembali! Status AFK kamu sudah dihapus.`)],
+        }).then(m => setTimeout(() => m.delete().catch(() => {}), 5000)).catch(() => {});
+      }
+    } catch {}
+  }
+
   try {
     await command.execute(interaction, client);
   } catch (error) {
