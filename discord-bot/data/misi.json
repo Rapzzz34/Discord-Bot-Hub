@@ -20,14 +20,14 @@
   "1401018061401620572": {
     "daily": {
       "chat10": {
-        "progress": 1,
-        "done": false,
+        "progress": 10,
+        "done": true,
         "claimed": false
       }
     },
     "weekly": {
       "chat100": {
-        "progress": 1,
+        "progress": 18,
         "done": false,
         "claimed": false
       }
@@ -45,7 +45,7 @@
     },
     "weekly": {
       "chat100": {
-        "progress": 31,
+        "progress": 54,
         "done": false,
         "claimed": false
       }

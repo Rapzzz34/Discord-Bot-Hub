@@ -442,6 +442,32 @@ client.on("interactionCreate", async (interaction) => {
     return debat.handleArgumen(interaction, gameId);
   }
 
+  // ── DUEL ──────────────────────────────────────────────────────────────────
+  if (interaction.isButton() && interaction.customId.startsWith("duel_acc_")) {
+    const duel   = require("./commands/games/duel");
+    const duelId = interaction.customId.slice("duel_acc_".length);
+    return duel.handleAcc(interaction, duelId);
+  }
+  if (interaction.isButton() && interaction.customId.startsWith("duel_tolak_")) {
+    const duel   = require("./commands/games/duel");
+    const duelId = interaction.customId.slice("duel_tolak_".length);
+    return duel.handleTolak(interaction, duelId);
+  }
+
+  // ── ROAST BATTLE ──────────────────────────────────────────────────────────
+  if (interaction.isButton() && interaction.customId.startsWith("rb_acc_")) {
+    const rb      = require("./commands/fun/roastbattle");
+    const battleId = interaction.customId.slice("rb_acc_".length);
+    return rb.handleAcc(interaction, battleId);
+  }
+  if (interaction.isButton() && interaction.customId.startsWith("rb_vote_")) {
+    const rb    = require("./commands/fun/roastbattle");
+    const parts = interaction.customId.split("_"); // rb_vote_<battleId>_<side>
+    const side  = parts[parts.length-1];
+    const battleId = parts.slice(2,-1).join("_");
+    return rb.handleVote(interaction, battleId, side);
+  }
+
   // ── Slash command biasa ───────────────────────────────────────────────────
   if (!interaction.isChatInputCommand()) return;
   const command = client.commands.get(interaction.commandName);

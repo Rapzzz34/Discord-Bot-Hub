@@ -115,15 +115,17 @@ module.exports = {
     setInterval(birthdayCheck, 60 * 60 * 1000); // cek setiap jam
     birthdayCheck(); // cek langsung saat startup
 
-    // Stats channel — update tiap 10 menit
-    const { updateStats }  = require("../commands/admin/statschannel");
+    // Stats channel — update tiap 10 menit (disabled if module not found)
     const { loadConfig }   = require("../utils/config");
-    setInterval(async () => {
-      for (const guild of client.guilds.cache.values()) {
-        const cfg = loadConfig(guild.id);
-        if (cfg.statsChannel) await updateStats(guild, cfg);
-      }
-    }, 10 * 60 * 1000);
+    try {
+      const { updateStats }  = require("../commands/admin/statschannel");
+      setInterval(async () => {
+        for (const guild of client.guilds.cache.values()) {
+          const cfg = loadConfig(guild.id);
+          if (cfg.statsChannel) await updateStats(guild, cfg);
+        }
+      }, 10 * 60 * 1000);
+    } catch(e) { /* statschannel module disabled */ }
 
     // ── Motivasi Harian — cek setiap menit, kirim di jam yang dikonfigurasi ──
     const { kirimMotivasi } = require("../commands/admin/motivasi");
@@ -145,10 +147,67 @@ module.exports = {
       }
     }, 60 * 1000);
 
-    // ── Pajak Koin — potong 1-2% koin idle setiap 7 hari ────────────────────
+    // ── Lotre Mingguan — undian setiap Minggu jam 00:00 ─────────────────────
     const fs   = require("fs");
     const path = require("path");
     const EDATA = path.join(__dirname, "../data/economy.json");
+    const lotre = require("../commands/games/lotre");
+    const checkLotreUndian = async () => {
+      const now = new Date();
+      if (now.getDay() === 0 && now.getHours() === 0 && now.getMinutes() < 2) {
+        for (const guild of client.guilds.cache.values()) {
+          await lotre.doUndian(guild, client).catch(() => {});
+        }
+      }
+    };
+    setInterval(checkLotreUndian, 60_000);
+
+    // ── Pengingat Minum Air ───────────────────────────────────────────────────
+    const waterPath = path.join(__dirname, "../data/water.json");
+    const lastWater = {};
+    setInterval(async () => {
+      let wData = {};
+      try { wData = JSON.parse(fs.readFileSync(waterPath,"utf8")); } catch {}
+      for (const [gid, w] of Object.entries(wData)) {
+        if (!w?.aktif || !w?.channelId) continue;
+        const intervalMs = (w.intervalJam||2) * 3600_000;
+        const last = lastWater[gid] || 0;
+        if (Date.now() - last >= intervalMs) {
+          lastWater[gid] = Date.now();
+          const guild = client.guilds.cache.get(gid);
+          if (!guild) continue;
+          const ch = guild.channels.cache.get(w.channelId);
+          if (ch) await ch.send({ embeds:[new EmbedBuilder().setColor(0x5865f2).setTitle("💧 Pengingat Minum Air!")
+            .setDescription(`Hei! Sudah waktunya minum air putih! 💧\n\nJaga kesehatan ya~ Minum minimal 8 gelas sehari! 🥤\n\n_Pengingat tiap ${w.intervalJam||2} jam_`)] }).catch(()=>{});
+        }
+      }
+    }, 60_000);
+
+    // ── Hadiah Aktif — drop koin random ke member aktif setiap 3 jam ─────────
+    let lastHadiah = 0;
+    setInterval(async () => {
+      if (Date.now() - lastHadiah < 3*3600_000) return;
+      lastHadiah = Date.now();
+      try {
+        let econ = {}; try { econ = JSON.parse(fs.readFileSync(EDATA,"utf8")); } catch {}
+        const activeUsers = Object.keys(econ).filter(uid=>!uid.includes("anni_")&&econ[uid]&&(econ[uid].xp||0)>0);
+        if (!activeUsers.length) return;
+        const lucky = activeUsers[Math.floor(Math.random()*activeUsers.length)];
+        const bonus = Math.floor(Math.random()*200)+50;
+        if (!econ[lucky]) econ[lucky] = { coins:0 };
+        econ[lucky].coins = (econ[lucky].coins||0)+bonus;
+        fs.writeFileSync(EDATA,JSON.stringify(econ,null,2));
+        for (const guild of client.guilds.cache.values()) {
+          const cfg = loadConfig(guild.id);
+          const ch  = cfg.motivasiChannelId ? guild.channels.cache.get(cfg.motivasiChannelId) : 
+            guild.channels.cache.find(c=>c.name.includes("general")||c.name.includes("umum"));
+          if (ch) await ch.send({ embeds:[new EmbedBuilder().setColor(0xf1c40f).setTitle("🎁 Drop Hadiah Acak!")
+            .setDescription(`<@${lucky}> beruntung! Bot bagi-bagi **+${bonus} koin** secara random!\n\nAktif terus biar sering dapet~ 🎉`)] }).catch(()=>{});
+        }
+      } catch {}
+    }, 60_000);
+
+    // ── Pajak Koin — potong 1-2% koin idle setiap 7 hari ────────────────────
     const PAJAK_INTERVAL = 7 * 24 * 60 * 60 * 1000;
     setInterval(async () => {
       try {
