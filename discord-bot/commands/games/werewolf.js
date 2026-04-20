@@ -350,28 +350,79 @@ module.exports = {
     // ── mulai ────────────────────────────────────────────────────────────────
     if (sub === "mulai") {
       if (getGame(guild.id)) return interaction.reply({ content: "❌ Sudah ada game! Selesaikan dulu.", ephemeral: true });
-      const game = createGame(guild.id, interaction.channelId, user.id);
+      createGame(guild.id, interaction.channelId, user.id);
       addPlayer(guild.id, user);
 
-      return interaction.reply({
-        embeds: [
-          new EmbedBuilder()
-            .setColor(0x5865f2)
-            .setTitle("🐺 Lobby Werewolf Dibuka!")
-            .setDescription(
-              `**${user.username}** membuka game Werewolf!\n\n` +
-              "Ketik `/werewolf gabung` untuk ikutan!\n" +
-              "Minimal **4 pemain**, lalu host ketik `/werewolf start`.\n\n" +
-              "🌙 **Aksi malam** (bunuh/lindungi/intip) dilakukan lewat **DM rahasia**!\n" +
-              "☀️ **Vote siang** dilakukan lewat tombol di channel ini."
-            )
-            .addFields(
-              { name: "👥 Pemain (1)", value: `• ${user.username}` },
-              { name: "📋 Pembagian Peran", value: "4 orang: 1🐺 1🔮 1💉 1🧑\n5 orang: 1🐺 1🔮 1💉 2🧑\n6-7 orang: 2🐺 1🔮 1💉 ...\n8+ orang: 3🐺 1🔮 1💉 1🏹 ..." },
-            )
-            .setFooter({ text: "Werewolf • Rahasia adalah senjatamu!" }),
-        ],
+      const lobbyRow = () => new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId("ww_lobby_join").setLabel("✋ Ikut Main!").setStyle(ButtonStyle.Success),
+        new ButtonBuilder().setCustomId("ww_lobby_start").setLabel("▶️ Mulai Sekarang").setStyle(ButtonStyle.Primary),
+        new ButtonBuilder().setCustomId("ww_lobby_leave").setLabel("🚪 Keluar").setStyle(ButtonStyle.Secondary),
+      );
+
+      const lobbyEmbed = () => {
+        const g = getGame(guild.id);
+        const players = g ? [...g.players.values()] : [];
+        return new EmbedBuilder()
+          .setColor(0x5865f2)
+          .setTitle("🐺 Lobby Werewolf Dibuka!")
+          .setDescription(
+            `**${user.username}** membuka game Werewolf!\n\n` +
+            `Klik **✋ Ikut Main!** untuk bergabung.\n` +
+            `Minimal **4 pemain**. Host klik **▶️ Mulai Sekarang** kalau sudah siap!\n\n` +
+            `🌙 Aksi malam via **DM rahasia** · ☀️ Vote siang via tombol`
+          )
+          .addFields(
+            { name: "📋 Pembagian Peran", value: "4org: 1🐺 1🔮 1💉 1🧑 · 5org: 1🐺 1🔮 1💉 2🧑 · 6-7org: 2🐺 · 8+org: 3🐺 1🏹" },
+            { name: `👥 Pemain (${players.length}/min.4)`, value: players.map(p => `• ${p.username}`).join("\n") || "—" },
+          )
+          .setFooter({ text: "Werewolf • Rahasia adalah senjatamu!" });
+      };
+
+      const lobbyMsg = await interaction.reply({ embeds: [lobbyEmbed()], components: [lobbyRow()], fetchReply: true });
+      const lobbyCol = lobbyMsg.createMessageComponentCollector({ time: 10 * 60 * 1000 });
+
+      lobbyCol.on("collect", async btn => {
+        const g = getGame(guild.id);
+        if (!g || g.phase !== "lobby") { await btn.deferUpdate(); lobbyCol.stop(); return; }
+
+        if (btn.customId === "ww_lobby_join") {
+          const res = addPlayer(guild.id, btn.user);
+          if (res === "sudah") return btn.reply({ content: "❌ Kamu sudah di lobby!", ephemeral: true });
+          await btn.update({ embeds: [lobbyEmbed()], components: [lobbyRow()] });
+
+        } else if (btn.customId === "ww_lobby_leave") {
+          const og = getGame(guild.id);
+          if (og?.players.has(btn.user.id)) {
+            og.players.delete(btn.user.id);
+            if (btn.user.id === og.hostId && og.players.size > 0) og.hostId = [...og.players.keys()][0];
+            await btn.update({ embeds: [lobbyEmbed()], components: [lobbyRow()] });
+          } else {
+            await btn.reply({ content: "❌ Kamu tidak ada di lobby!", ephemeral: true });
+          }
+
+        } else if (btn.customId === "ww_lobby_start") {
+          const og = getGame(guild.id);
+          if (btn.user.id !== og?.hostId && !btn.member.permissions.has(PermissionFlagsBits.ManageGuild))
+            return btn.reply({ content: "❌ Hanya host yang bisa mulai!", ephemeral: true });
+          if (og.players.size < 4)
+            return btn.reply({ content: `❌ Butuh minimal 4 pemain! Sekarang: **${og.players.size}**`, ephemeral: true });
+
+          lobbyCol.stop("started");
+          assignRoles(guild.id);
+
+          await btn.update({
+            embeds: [new EmbedBuilder().setColor(0x5865f2).setTitle("🎮 Game Werewolf Dimulai!")
+              .setDescription(`**${og.players.size} pemain** siap!\n\n📩 Cek **DM kamu** — peranmu sudah dikirim!\n⚠️ Pastikan DM terbuka!`)
+              .addFields({ name: "👥 Peserta", value: [...og.players.values()].map(p => `• ${p.username}`).join("\n") })],
+            components: [],
+          });
+
+          for (const player of og.players.values()) await dmRole(guild, player);
+          await startNight(og, guild);
+        }
       });
+
+      return;
     }
 
     // ── gabung ───────────────────────────────────────────────────────────────

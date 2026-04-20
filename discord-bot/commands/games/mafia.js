@@ -349,25 +349,78 @@ module.exports = {
       createGame(guild.id, interaction.channelId, user.id);
       addPlayer(guild.id, user);
 
-      return interaction.reply({
-        embeds: [
-          new EmbedBuilder()
-            .setColor(0x2c2f33)
-            .setTitle("🔫 Lobby Mafia Dibuka!")
-            .setDescription(
-              `**${user.username}** membuka game Mafia!\n\n` +
-              "Ketik `/mafia gabung` untuk ikutan!\n" +
-              "Minimal **4 pemain**, lalu host ketik `/mafia start`.\n\n" +
-              "🌃 **Aksi malam** via **DM rahasia**!\n" +
-              "☀️ **Vote siang** via tombol di channel ini."
-            )
-            .addFields({
-              name: "📋 Peran",
-              value: "🔫 Mafia · 🤵 Don (bos, kebal detektif) · 🕵️ Detektif · 💊 Dokter · 👮 Sipir · 👤 Warga",
-            })
-            .setFooter({ text: "Mafia • Siapa yang bisa dipercaya?" }),
-        ],
+      const lobbyRow = () => new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId("mf_lobby_join").setLabel("✋ Ikut Main!").setStyle(ButtonStyle.Success),
+        new ButtonBuilder().setCustomId("mf_lobby_start").setLabel("▶️ Mulai Sekarang").setStyle(ButtonStyle.Primary),
+        new ButtonBuilder().setCustomId("mf_lobby_leave").setLabel("🚪 Keluar").setStyle(ButtonStyle.Secondary),
+      );
+
+      const lobbyEmbed = () => {
+        const g = getGame(guild.id);
+        const players = g ? [...g.players.values()] : [];
+        return new EmbedBuilder()
+          .setColor(0x2c2f33)
+          .setTitle("🔫 Lobby Mafia Dibuka!")
+          .setDescription(
+            `**${user.username}** membuka game Mafia!\n\n` +
+            `Klik **✋ Ikut Main!** untuk bergabung.\n` +
+            `Minimal **4 pemain**. Host klik **▶️ Mulai Sekarang** kalau sudah siap!\n\n` +
+            `🌃 Aksi malam via **DM rahasia** · ☀️ Vote siang via tombol`
+          )
+          .addFields(
+            { name: "📋 Peran Tersedia", value: "🔫 Mafia · 🤵 Don · 🕵️ Detektif · 💊 Dokter · 👮 Sipir · 👤 Warga" },
+            { name: `👥 Pemain (${players.length}/min.4)`, value: players.map(p => `• ${p.username}`).join("\n") || "—" },
+          )
+          .setFooter({ text: "Mafia • Siapa yang bisa dipercaya?" });
+      };
+
+      const lobbyMsg = await interaction.reply({ embeds: [lobbyEmbed()], components: [lobbyRow()], fetchReply: true });
+      const lobbyCol = lobbyMsg.createMessageComponentCollector({ time: 10 * 60 * 1000 });
+
+      lobbyCol.on("collect", async btn => {
+        const g = getGame(guild.id);
+        if (!g || g.phase !== "lobby") { await btn.deferUpdate(); lobbyCol.stop(); return; }
+
+        if (btn.customId === "mf_lobby_join") {
+          const res = addPlayer(guild.id, btn.user);
+          if (res === "sudah") return btn.reply({ content: "❌ Kamu sudah di lobby!", ephemeral: true });
+          await btn.update({ embeds: [lobbyEmbed()], components: [lobbyRow()] });
+
+        } else if (btn.customId === "mf_lobby_leave") {
+          const og = getGame(guild.id);
+          if (og?.players.has(btn.user.id)) {
+            og.players.delete(btn.user.id);
+            if (btn.user.id === og.hostId && og.players.size > 0) og.hostId = [...og.players.keys()][0];
+            await btn.update({ embeds: [lobbyEmbed()], components: [lobbyRow()] });
+          } else {
+            await btn.reply({ content: "❌ Kamu tidak ada di lobby!", ephemeral: true });
+          }
+
+        } else if (btn.customId === "mf_lobby_start") {
+          const og = getGame(guild.id);
+          if (btn.user.id !== og?.hostId && !btn.member.permissions.has(PermissionFlagsBits.ManageGuild))
+            return btn.reply({ content: "❌ Hanya host yang bisa mulai!", ephemeral: true });
+          if (og.players.size < 4)
+            return btn.reply({ content: `❌ Butuh minimal 4 pemain! Sekarang: **${og.players.size}**`, ephemeral: true });
+
+          lobbyCol.stop("started");
+          assignRoles(guild.id);
+          const allMafia = getMafiaPlayers(getGame(guild.id));
+
+          await btn.update({
+            embeds: [new EmbedBuilder().setColor(0x2c2f33).setTitle("🎮 Game Mafia Dimulai!")
+              .setDescription("📩 Cek **DM kamu** — peranmu sudah dikirim!\n⚠️ Pastikan DM terbuka!")
+              .addFields({ name: "👥 Peserta", value: [...og.players.values()].map(p => `• ${p.username}`).join("\n") })],
+            components: [],
+          });
+
+          const currentGame = getGame(guild.id);
+          for (const player of currentGame.players.values()) await dmRole(guild, player, allMafia);
+          await startNight(currentGame, guild);
+        }
       });
+
+      return;
     }
 
     if (sub === "gabung") {
