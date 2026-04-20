@@ -25,34 +25,62 @@ module.exports = {
     const config = getConfig(message.guild.id);
     const userId = message.author.id;
 
-    // ── Gaming-chat: khusus game, pesan biasa dihapus ────────────────────────
-    if (message.channel.name.includes("gaming-chat") || message.channel.name.includes("gaming_chat")) {
-      // Slash command interactions tidak lewat sini, jadi ini pasti pesan biasa
-      // Beri toleransi pesan pendek (emoji, gg, wkwk) — hapus kalau panjang & bukan link gambar
-      const isShort     = message.content.length <= 10;
-      const isImageLink = /\.(png|jpg|gif|jpeg|webp)/i.test(message.content);
-      const hasAttach   = message.attachments.size > 0;
+    // ── Channel restriction: hanya channel tertentu boleh chat bebas ──────────
+    const CHAT_ALLOWED = ["general","umum","off-topic","offtopic","perkenalan","admin-chat","admin_chat"];
+    const isAdminBypass = message.member?.permissions?.has("ManageMessages");
+    const inAllowedChat = CHAT_ALLOWED.some(k => message.channel.name.includes(k));
 
-      if (!isShort && !isImageLink && !hasAttach) {
-        try {
-          await message.delete();
-          const generalCh = message.guild.channels.cache.find(c => c.name.includes("general") || c.name.includes("umum"));
-          const warn = await message.channel.send({
-            embeds: [
-              new EmbedBuilder()
-                .setColor(0xed4245)
+    if (!inAllowedChat && !isAdminBypass) {
+      const isGameChannel = message.channel.name.includes("gaming-chat") || message.channel.name.includes("gaming_chat");
+
+      // Gaming-chat: toleransi pesan pendek (gg, wkwk, emoji)
+      if (isGameChannel) {
+        const isShort     = message.content.length <= 10;
+        const isImageLink = /\.(png|jpg|gif|jpeg|webp)/i.test(message.content);
+        const hasAttach   = message.attachments.size > 0;
+        if (isShort || isImageLink || hasAttach) {
+          // Pesan pendek di gaming-chat boleh lewat
+        } else {
+          try {
+            await message.delete();
+            const generalCh = message.guild.channels.cache.find(c => c.name.includes("general"));
+            const warn = await message.channel.send({
+              embeds: [new EmbedBuilder().setColor(0xed4245)
                 .setTitle("🎮 Channel Khusus Game!")
-                .setDescription(
-                  `${message.author} channel ini **khusus buat main game** pakai bot!\n\n` +
-                  `💬 Buat ngobrol, pergi ke ${generalCh ?? "**#general**"} ya!\n` +
-                  `🎮 Di sini cukup pakai command game seperti \`/duel\`, \`/slot\`, \`/werewolf\`, dll.`
-                )
-                .setFooter({ text: "Gaming-chat • Khusus Game" }),
-            ],
-          });
-          setTimeout(() => warn.delete().catch(() => {}), 8000);
-        } catch {}
-        return;
+                .setDescription(`${message.author} di sini hanya untuk main game!\n💬 Ngobrol di ${generalCh ?? "**#general**"} ya!`)
+                .setFooter({ text: "Gaming-chat • Khusus Game" })],
+            });
+            setTimeout(() => warn.delete().catch(() => {}), 7000);
+          } catch {}
+          return;
+        }
+      } else {
+        // Channel lain: tidak boleh chat sama sekali (kecuali pesan sangat pendek)
+        const isShort     = message.content.length <= 5;
+        const hasAttach   = message.attachments.size > 0;
+        const isMediaCh   = message.channel.name.includes("media") || message.channel.name.includes("meme") || message.channel.name.includes("showcase");
+        const isBotCh     = message.channel.name.includes("bot") || message.channel.name.includes("command");
+        const isSpecialCh = message.channel.name.includes("giveaway") || message.channel.name.includes("leaderboard") || message.channel.name.includes("verifikasi") || message.channel.name.includes("playlist") || message.channel.name.includes("drop");
+
+        // Channel media: boleh kirim gambar/video
+        if (isMediaCh && hasAttach) {
+          // Gambar di channel media diizinkan
+        } else if (isShort || isSpecialCh || isBotCh) {
+          // Pesan super pendek dan channel khusus: lewat saja
+        } else {
+          try {
+            await message.delete();
+            const generalCh = message.guild.channels.cache.find(c => c.name.includes("general"));
+            const warn = await message.channel.send({
+              embeds: [new EmbedBuilder().setColor(0xed4245)
+                .setTitle("💬 Chat di #general ya!")
+                .setDescription(`${message.author} channel ini punya fungsi khusus.\n\n💬 Buat ngobrol, gunakan ${generalCh ?? "**#general**"}!`)
+                .setFooter({ text: "Pesan otomatis terhapus" })],
+            });
+            setTimeout(() => warn.delete().catch(() => {}), 7000);
+          } catch {}
+          return;
+        }
       }
     }
 
