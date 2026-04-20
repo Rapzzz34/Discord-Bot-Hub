@@ -22,6 +22,13 @@ module.exports = {
   async execute(message, client) {
     if (message.author.bot || !message.guild) return;
 
+    // ── Channel hiasan: hapus pesan diam-diam ─────────────────────────────────
+    const SILENT_CHANNELS = ["1495314785804353538"]; // ⊹₊˚‧︵‿₊୨ᰔ୧₊‿︵‧˚₊⊹
+    if (SILENT_CHANNELS.includes(message.channelId)) {
+      message.delete().catch(() => {});
+      return;
+    }
+
     const config = getConfig(message.guild.id);
     const userId = message.author.id;
 
