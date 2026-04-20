@@ -25,6 +25,37 @@ module.exports = {
     const config = getConfig(message.guild.id);
     const userId = message.author.id;
 
+    // ── Gaming-chat: khusus game, pesan biasa dihapus ────────────────────────
+    if (message.channel.name.includes("gaming-chat") || message.channel.name.includes("gaming_chat")) {
+      // Slash command interactions tidak lewat sini, jadi ini pasti pesan biasa
+      // Beri toleransi pesan pendek (emoji, gg, wkwk) — hapus kalau panjang & bukan link gambar
+      const isShort     = message.content.length <= 10;
+      const isImageLink = /\.(png|jpg|gif|jpeg|webp)/i.test(message.content);
+      const hasAttach   = message.attachments.size > 0;
+
+      if (!isShort && !isImageLink && !hasAttach) {
+        try {
+          await message.delete();
+          const generalCh = message.guild.channels.cache.find(c => c.name.includes("general") || c.name.includes("umum"));
+          const warn = await message.channel.send({
+            embeds: [
+              new EmbedBuilder()
+                .setColor(0xed4245)
+                .setTitle("🎮 Channel Khusus Game!")
+                .setDescription(
+                  `${message.author} channel ini **khusus buat main game** pakai bot!\n\n` +
+                  `💬 Buat ngobrol, pergi ke ${generalCh ?? "**#general**"} ya!\n` +
+                  `🎮 Di sini cukup pakai command game seperti \`/duel\`, \`/slot\`, \`/werewolf\`, dll.`
+                )
+                .setFooter({ text: "Gaming-chat • Khusus Game" }),
+            ],
+          });
+          setTimeout(() => warn.delete().catch(() => {}), 8000);
+        } catch {}
+        return;
+      }
+    }
+
     // ── Automod: kata terlarang ───────────────────────────────────────────────
     if (config.automod?.aktif && config.automod.kata?.length > 0) {
       const content = message.content.toLowerCase();
