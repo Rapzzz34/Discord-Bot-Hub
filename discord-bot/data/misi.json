@@ -9,7 +9,7 @@
     },
     "weekly": {
       "chat100": {
-        "progress": 30,
+        "progress": 31,
         "done": false,
         "claimed": false
       }
@@ -27,7 +27,7 @@
     },
     "weekly": {
       "chat100": {
-        "progress": 57,
+        "progress": 61,
         "done": false,
         "claimed": false
       }
@@ -45,12 +45,30 @@
     },
     "weekly": {
       "chat100": {
-        "progress": 61,
+        "progress": 64,
         "done": false,
         "claimed": false
       }
     },
     "lastDailyReset": 1776654362750,
     "lastWeeklyReset": 1776654362750
+  },
+  "1495041161583132676": {
+    "daily": {
+      "chat10": {
+        "progress": 6,
+        "done": false,
+        "claimed": false
+      }
+    },
+    "weekly": {
+      "chat100": {
+        "progress": 6,
+        "done": false,
+        "claimed": false
+      }
+    },
+    "lastDailyReset": 1776670401188,
+    "lastWeeklyReset": 1776670401188
   }
 }

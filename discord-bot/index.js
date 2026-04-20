@@ -527,15 +527,34 @@ client.on("interactionCreate", async (interaction) => {
     } catch {}
   }
 
+  // ── Safety net: patch interaction.reply agar tidak pernah timeout ─────────
+  // Kalau command sudah defer, reply() otomatis jadi editReply()
+  const _origReply = interaction.reply.bind(interaction);
+  interaction.reply = async (opts) => {
+    if (interaction.deferred || interaction.replied) {
+      return interaction.editReply(opts).catch(() => {});
+    }
+    return _origReply(opts);
+  };
+
+  // Auto-defer setelah 2 detik kalau command belum balas sama sekali
+  const autoDefer = setTimeout(async () => {
+    if (!interaction.replied && !interaction.deferred) {
+      await interaction.deferReply().catch(() => {});
+    }
+  }, 2000);
+
   try {
     await command.execute(interaction, client);
+    clearTimeout(autoDefer);
   } catch (error) {
+    clearTimeout(autoDefer);
     console.error(`❌ Error /${interaction.commandName}:`, error.message);
-    const msg = { content: "❌ Terjadi error saat menjalankan perintah!", ephemeral: true };
+    const msg = { content: "❌ Terjadi error, coba lagi ya!", flags: 64 };
     if (interaction.replied || interaction.deferred) {
-      await interaction.followUp(msg);
+      await interaction.followUp(msg).catch(() => {});
     } else {
-      await interaction.reply(msg);
+      await interaction.reply(msg).catch(() => {});
     }
   }
 });
