@@ -63,6 +63,20 @@ for (const folder of commandFolders) {
 }
 
 // ─── Daftarkan Slash Commands ────────────────────────────
+// Discord limit: max 100 per guild + 100 global
+// Solusi: 100 utama → guild (instant), sisanya → global (~1 jam propagasi)
+const GLOBAL_COMMAND_NAMES = new Set([
+  "play","queue","skip","stop","nowplaying",
+  "dare","tebakemoji","tebaklirik","coinflip","rps","trivia","tebakgambar",
+  "8ball","cerita","ramalan","meme","kepribadian",
+  "antiinvite","automod","statschannel","sticky","testwelcome","reaksi","rules","logchannel",
+  "event","tiket","serverinfo","quote","userinfo",
+  "lombaaktif","rep",
+]);
+
+const guildCommands  = slashCommands.filter(c => !GLOBAL_COMMAND_NAMES.has(c.name));
+const globalCommands = slashCommands.filter(c =>  GLOBAL_COMMAND_NAMES.has(c.name));
+
 const rest = new REST().setToken(process.env.DISCORD_TOKEN);
 (async () => {
   try {
@@ -73,10 +87,15 @@ const rest = new REST().setToken(process.env.DISCORD_TOKEN);
           process.env.DISCORD_CLIENT_ID,
           process.env.DISCORD_GUILD_ID
         ),
-        { body: slashCommands }
+        { body: guildCommands }
       );
-      console.log(`✅ ${slashCommands.length} slash commands terdaftar!`);
+      console.log(`✅ ${guildCommands.length} guild commands terdaftar (instant)!`);
     }
+    await rest.put(
+      Routes.applicationCommands(process.env.DISCORD_CLIENT_ID),
+      { body: globalCommands }
+    );
+    console.log(`✅ ${globalCommands.length} global commands terdaftar (~1 jam muncul)!`);
   } catch (error) {
     console.error("❌ Gagal daftarkan commands:", error.message);
   }
