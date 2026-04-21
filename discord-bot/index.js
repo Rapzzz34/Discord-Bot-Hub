@@ -72,6 +72,11 @@ const GLOBAL_COMMAND_NAMES = new Set([
   "antiinvite","automod","statschannel","sticky","testwelcome","reaksi","rules","logchannel",
   "event","tiket","serverinfo","quote","userinfo",
   "lombaaktif","rep",
+  // 20 game multiplayer baru
+  "nhie","truthordare","siapaygpaling","bomwaktu","ceritaberantai",
+  "balapketik","katatabu","akordkata","ulartangga","rebut",
+  "pompom","tebaksuara","kolom","susunkata","rolet",
+  "detektifkata","katakilat","triviabattle","rpstournament","tebakfilm",
 ]);
 
 const guildCommands  = slashCommands.filter(c => !GLOBAL_COMMAND_NAMES.has(c.name));
