@@ -66,8 +66,6 @@ for (const folder of commandFolders) {
 // Discord limit: max 100 per guild + 100 global
 // Solusi: 100 utama → guild (instant), sisanya → global (~1 jam propagasi)
 const GLOBAL_COMMAND_NAMES = new Set([
-  // ── Musik (gabungan play/queue/skip/stop/nowplaying) ──────────
-  "musik",
   // ── Games & Fun ───────────────────────────────────────────────
   "dare","tebakemoji","tebaklirik","coinflip","rps","trivia","tebakgambar",
   "8ball","cerita","ramalan","meme","kepribadian",
