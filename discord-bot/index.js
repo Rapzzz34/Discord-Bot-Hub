@@ -66,31 +66,32 @@ for (const folder of commandFolders) {
 // Discord limit: max 100 per guild + 100 global
 // Solusi: 100 utama → guild (instant), sisanya → global (~1 jam propagasi)
 const GLOBAL_COMMAND_NAMES = new Set([
-  "play","queue","skip","stop","nowplaying",
+  // ── Musik (gabungan play/queue/skip/stop/nowplaying) ──────────
+  "musik",
+  // ── Games & Fun ───────────────────────────────────────────────
   "dare","tebakemoji","tebaklirik","coinflip","rps","trivia","tebakgambar",
   "8ball","cerita","ramalan","meme","kepribadian",
-  "antiinvite","automod","statschannel","sticky","testwelcome","reaksi","rules","logchannel",
+  // ── Admin (yg masih standalone) ──────────────────────────────
+  "automod","statschannel","sticky","reaksi",
+  // ── Utility ───────────────────────────────────────────────────
   "event","tiket","serverinfo","quote","userinfo",
   "lombaaktif","rep",
-  // 20 game multiplayer baru (batch sebelumnya)
+  // ── 20 game multiplayer ───────────────────────────────────────
   "nhie","truthordare","siapaygpaling","bomwaktu","ceritaberantai",
   "balapketik","katatabu","akordkata","ulartangga","rebut",
   "pompom","tebaksuara","kolom","susunkata","rolet",
   "detektifkata","katakilat","triviabattle","rpstournament","tebakfilm",
-  // ── 50 FITUR BARU ────────────────────────────────────────
-  // Economy (9)
-  "kerjasampingan","saham","tokomember","cariloot","heist","airdropadmin","gadai","riwayatkoin","pajaklihat",
-  // Games (12)
+  // ── Economy ───────────────────────────────────────────────────
+  "kerjasampingan","saham","tokomember","cariloot","heist","gadai","riwayatkoin","pajaklihat",
+  // ── Games ─────────────────────────────────────────────────────
   "tebakangka","duoketik","cerdascermat","mathbattle","countryquiz","anagram","tebakwarna","kartupas","siapberani","wordsearch","tebaksuhu","mimikri",
-  // Social (9)
+  // ── Social ────────────────────────────────────────────────────
   "pujian","anonpesan","pasanganhari","votelagu","moodserver","tandatangan","reviewmember","kolaborasi","captionfoto",
-  // Profile & Achievement (6)
+  // ── Profile & Achievement ─────────────────────────────────────
   "lencana","bio","prestasi","rankcard","gantiwarna","koleksi",
-  // Fun & AI (8)
+  // ── Fun & AI ──────────────────────────────────────────────────
   "zodiak","resep","suratkinta","filosofi","cekvibe","namakarakter","debatai","ceritahoror",
-  // Admin (3)
-  "slowmode","lockchannel","warnlist",
-  // Fun AI Extras
+  // ── Fun AI Extras ─────────────────────────────────────────────
   "hdfoto",
 ]);
 

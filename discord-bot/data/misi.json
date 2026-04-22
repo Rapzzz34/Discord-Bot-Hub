@@ -2,8 +2,8 @@
   "1351533559726346341": {
     "daily": {
       "chat10": {
-        "progress": 7,
-        "done": false,
+        "progress": 10,
+        "done": true,
         "claimed": false
       }
     },
