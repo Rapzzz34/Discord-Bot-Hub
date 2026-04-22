@@ -30,7 +30,7 @@ module.exports = {
     saveW(data);
 
     await target.send({ embeds: [warnEmbed(`⚠️ Peringatan dari ${interaction.guild.name}`,
-      `**Alasan:** ${reason}\n**Oleh:** ${interaction.user.tag}\n**Total Warning:** ${total}`)] }).catch(() => {});
+      `**Alasan:** ${reason}\n**Total Warning kamu:** ${total}\n\n> Harap patuhi peraturan server ya!`)] }).catch(() => {});
 
     let aksi = "";
     try {
