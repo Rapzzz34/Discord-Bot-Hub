@@ -25,7 +25,7 @@ module.exports = {
   data: new SlashCommandBuilder()
     .setName("moodserver")
     .setDescription("🌈 [Admin] Mulai vote mood server — dikirim ke channel vote khusus")
-    .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers)
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
     .addChannelOption(o =>
       o.setName("channel")
         .setDescription("Channel tujuan vote (opsional — pakai channel yang sudah diset jika kosong)")
@@ -49,20 +49,9 @@ module.exports = {
         ? interaction.guild.channels.cache.get(cfg.moodVoteChannelId)
         : null);
 
+    // Fallback: pakai channel saat ini kalau belum ada yang diset
     if (!targetChannel) {
-      return interaction.reply({
-        embeds: [new EmbedBuilder()
-          .setColor(0xed4245)
-          .setTitle("❌ Channel Vote Belum Diset!")
-          .setDescription(
-            "Belum ada channel vote yang dikonfigurasi.\n\n" +
-            "**Cara pakai:**\n" +
-            "> `/moodserver channel:#nama-channel` — langsung pilih channel\n" +
-            "> `/setvotechannel channel:#nama-channel` — set permanen\n\n" +
-            "Setelah set permanen, cukup ketik `/moodserver` saja."
-          )],
-        ephemeral: true,
-      });
+      targetChannel = interaction.channel;
     }
 
     // Cek kalau sudah ada poll aktif di channel tujuan
@@ -81,6 +70,9 @@ module.exports = {
     const durasi   = interaction.options.getInteger("durasi") || 10;
     const durasiMs = durasi * 60 * 1000;
     const votes    = Object.fromEntries(MOODS.map(m => [m.e, new Set()]));
+
+    // Defer dulu biar tidak timeout (Discord limit 3 detik)
+    await interaction.deferReply({ ephemeral: true });
 
     const getEmbed = (selesai = false) => {
       const totalVote = Object.values(votes).reduce((s, v) => s + v.size, 0);
@@ -123,16 +115,25 @@ module.exports = {
     ];
 
     // Kirim ke channel vote
-    const msg = await targetChannel.send({ embeds: [getEmbed()], components: rows });
+    let msg;
+    try {
+      msg = await targetChannel.send({ embeds: [getEmbed()], components: rows });
+    } catch (e) {
+      return interaction.editReply({
+        embeds: [new EmbedBuilder()
+          .setColor(0xed4245)
+          .setTitle("❌ Gagal Kirim Poll!")
+          .setDescription(`Bot tidak bisa kirim pesan ke ${targetChannel}\nPastikan bot punya permission **Send Messages** di channel itu.`)],
+      });
+    }
     activeMoods.set(targetChannel.id, true);
 
     // Konfirmasi ke admin (hanya admin yang lihat)
-    await interaction.reply({
+    await interaction.editReply({
       embeds: [new EmbedBuilder()
         .setColor(0x57f287)
         .setTitle("✅ Poll Mood Dikirim!")
         .setDescription(`Poll mood berhasil dikirim ke ${targetChannel}\nDurasi: **${durasi} menit**`)],
-      ephemeral: true,
     });
 
     // Kumpulin vote
