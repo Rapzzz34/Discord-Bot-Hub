@@ -29,6 +29,10 @@ const GAME_CATEGORIES = [
       { name: "/tebakemoji", desc: "Tebak kata/frasa dari emoji-emoji yang dikasih bot." },
       { name: "/tebaklirik", desc: "Bot kasih penggalan lirik lagu — tebak judulnya! 10 soal." },
       { name: "/tebakbendera", desc: "Tebak negara dari bendera emoji yang ditampilkan bot." },
+      { name: "/tebakangka", desc: "🆕 Tebak angka 1-100 (atau custom)! Bot kasih petunjuk lebih besar/kecil tiap tebakan. Min 2 pemain." },
+      { name: "/tebakwarna", desc: "🆕 Bot kasih kode HEX warna — tebak nama warnanya! 8 soal, lihat warna di embed." },
+      { name: "/tebaksuhu", desc: "🆕 Bot kasih deskripsi situasi (contoh: 'dalam kulkas') — tebak berapa °C-nya! Toleransi ±beberapa derajat." },
+      { name: "/countryquiz", desc: "🆕 Tebak negara dari ibukota, bendera emoji, atau hint. 10 soal bergantian. Min 2 pemain." },
       { name: "/hangman", desc: "Tebak kata huruf per huruf sebelum gambar gantungan lengkap!" },
       { name: "/wordle", desc: "Tebak kata 5 huruf dalam 6 percobaan — kode warna hijau/kuning/abu." },
       { name: "/numberle", desc: "Versi Wordle tapi angka — tebak kode 4 digit dalam beberapa coba." },
@@ -46,6 +50,7 @@ const GAME_CATEGORIES = [
       { name: "/rolet", desc: "Putar roda roulette — siapa kena jarum dapat pertanyaan/tantangan random!" },
       { name: "/ceritaberantai", desc: "Bikin cerita bareng — setiap orang nambah 1 kalimat, hasilnya sering kocak!" },
       { name: "/detektifkata", desc: "Satu orang dapat kata berbeda dari yang lain — cari siapa si mata-mata!" },
+      { name: "/mimikri", desc: "🆕 Tiru gaya bicara member lain! Semua nulis jawaban sesuai target, lalu vote siapa yang paling mirip. Min 3 pemain." },
     ],
   },
   {
@@ -58,6 +63,8 @@ const GAME_CATEGORIES = [
       { name: "/susunkata", desc: "Bot kasih huruf acak — siapa paling cepat susun jadi kata yang benar!" },
       { name: "/katakilat", desc: "Sebut kata sesuai kategori secepat mungkin — yang lambat gugur!" },
       { name: "/balapketik", desc: "Ketik kalimat yang muncul sepersangit mungkin — siapa paling cepat & akurat!" },
+      { name: "/anagram", desc: "🆕 Huruf-huruf diacak — siapa duluan bisa susun jadi kata yang benar? 8 soal, makin seru makin cepet!" },
+      { name: "/wordsearch", desc: "🆕 Temukan kata tersembunyi di grid huruf acak! Ketik kata yang kamu temukan di chat. 5 kata per ronde." },
     ],
   },
   {
@@ -72,6 +79,9 @@ const GAME_CATEGORIES = [
       { name: "/rebut", desc: "Tombol muncul tiba-tiba — klik paling cepat dan rebut koin dari pemain lain!" },
       { name: "/pompom", desc: "Hitung 1,2,POM,4,5,POM,7... Yang salah gugur! Makin cepat makin susah!" },
       { name: "/bomwaktu", desc: "**Hot Potato** — oper bom ke orang lain sebelum waktu habis dan meledak di tanganmu!" },
+      { name: "/cerdascermat", desc: "🆕 **Cerdas Cermat 2vs2!** Tim A vs Tim B, giliran jawab soal pengetahuan umum. 10 soal, skor tertinggi menang!" },
+      { name: "/siapberani", desc: "🆕 **Siapa Berani?** Bot kasih soal super susah — jawab benar **+300 koin**, salah **-80 koin**! Berani coba?" },
+      { name: "/kartupas", desc: "🆕 **UNO versi mini!** Ada kartu Skip, Reverse, Draw 2. Habiskan semua kartu duluan untuk menang. Max 4 pemain." },
     ],
   },
   {
@@ -90,6 +100,8 @@ const GAME_CATEGORIES = [
       { name: "/cepatan", desc: "Bot kasih soal matematika/teka-teki — siapa duluan jawab menang!" },
       { name: "/balapketik", desc: "Balapan ketik — teks yang sama, siapa paling cepat & tepat!" },
       { name: "/rebut", desc: "Tombol dadakan — refleks siapa yang paling kenceng?" },
+      { name: "/mathbattle", desc: "🆕 **Math Battle!** 10 soal matematika makin susah per level — siapa paling cepat jawab menang poin! Min 2 pemain." },
+      { name: "/duoketik", desc: "🆕 **1v1 Typing Race!** Tantang satu orang langsung — ketik kalimat yang sama, siapa paling cepat & akurat menang!" },
     ],
   },
 ];
