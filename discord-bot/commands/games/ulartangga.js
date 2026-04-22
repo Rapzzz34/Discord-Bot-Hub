@@ -91,8 +91,14 @@ async function playTurn(cid, channel) {
 
     if (newPos >= 100) {
       activeGames.delete(cid);
+      const fs = require("fs"), path = require("path");
+      const EDATA = path.join(__dirname, "../../data/economy.json");
+      let econ = {}; try { econ = JSON.parse(fs.readFileSync(EDATA,"utf8")); } catch {}
+      if (!econ[current]) econ[current] = { coins: 0 };
+      econ[current].coins = (econ[current].coins||0) + 80;
+      fs.writeFileSync(EDATA, JSON.stringify(econ,null,2));
       return channel.send({ embeds: [new EmbedBuilder().setColor(0x57f287).setTitle("🏆 MENANG!")
-        .setDescription(`<@${current}> **MENANG!** Berhasil sampai kotak 100! 🎉`)] });
+        .setDescription(`<@${current}> **MENANG!** Berhasil sampai kotak 100! 🎉\n\n💰 +80 koin!`)] });
     }
 
     game.idx = (game.idx + 1) % game.players.length;

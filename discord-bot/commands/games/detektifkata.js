@@ -123,8 +123,26 @@ async function playClues(cid, game, channel) {
     const sorted = [...voteCount.entries()].sort(([,a],[,b]) => b-a);
     const voted1 = sorted[0]?.[0];
     const correct = voted1 === game.spy;
+    const fs = require("fs"), path = require("path");
+    const EDATA = path.join(__dirname, "../../data/economy.json");
+    let econ = {}; try { econ = JSON.parse(fs.readFileSync(EDATA,"utf8")); } catch {}
+    let koinInfo = "";
+    if (correct) {
+      // Warga menang: semua warga dapat 25 koin
+      game.players.filter(id => id !== game.spy).forEach(id => {
+        if (!econ[id]) econ[id] = { coins: 0 };
+        econ[id].coins = (econ[id].coins||0) + 25;
+      });
+      koinInfo = "\n\n💰 Semua warga dapat **+25 koin**!";
+    } else {
+      // Spy menang: spy dapat 60 koin
+      if (!econ[game.spy]) econ[game.spy] = { coins: 0 };
+      econ[game.spy].coins = (econ[game.spy].coins||0) + 60;
+      koinInfo = `\n\n💰 <@${game.spy}> dapat **+60 koin** karena berhasil menyamar!`;
+    }
+    fs.writeFileSync(EDATA, JSON.stringify(econ,null,2));
     await voteMsg.edit({ embeds: [new EmbedBuilder().setColor(correct ? 0x57f287 : 0xed4245)
       .setTitle(correct ? "✅ Detektif berhasil!" : "🕵️ Orang asing lolos!")
-      .setDescription(`Hasil vote: <@${voted1}>\nOrang asing sebenarnya: <@${game.spy}>\n\n${correct ? "Warga berhasil menemukan orang asing! 🎉" : "Orang asing berhasil menyamar! 😈"}\n\nTema: **${game.kelompok.tema}**`)], components: [] });
+      .setDescription(`Hasil vote: <@${voted1}>\nOrang asing sebenarnya: <@${game.spy}>\n\n${correct ? "Warga berhasil menemukan orang asing! 🎉" : "Orang asing berhasil menyamar! 😈"}\n\nTema: **${game.kelompok.tema}**${koinInfo}`)], components: [] });
   });
 }

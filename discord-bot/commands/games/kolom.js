@@ -82,7 +82,13 @@ module.exports = {
       if (checkWin(g.board, g.piece[current])) {
         rc.stop();
         activeGames.delete(cid);
-        return btn.update({ embeds: [embed(`🏆 <@${current}> **MENANG!** 4 berjajar! 🎉`)], components: [] });
+        const fs = require("fs"), path = require("path");
+        const EDATA = path.join(__dirname, "../../data/economy.json");
+        let econ = {}; try { econ = JSON.parse(fs.readFileSync(EDATA,"utf8")); } catch {}
+        if (!econ[current]) econ[current] = { coins: 0 };
+        econ[current].coins = (econ[current].coins||0) + 70;
+        fs.writeFileSync(EDATA, JSON.stringify(econ,null,2));
+        return btn.update({ embeds: [embed(`🏆 <@${current}> **MENANG!** 4 berjajar! 🎉\n\n💰 +70 koin!`)], components: [] });
       }
 
       if (g.board.every(r => r.every(c => c !== 0))) {

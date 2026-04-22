@@ -59,8 +59,14 @@ async function playMatch(cid, channel) {
   if (!game || game.matchIdx >= game.matchups.length) {
     activeGames.delete(cid);
     const sorted = Object.entries(game?.scores || {}).sort(([,a],[,b]) => b-a);
+    const REWARDS = [90, 45, 20];
+    const fs = require("fs"), path = require("path");
+    const EDATA = path.join(__dirname, "../../data/economy.json");
+    let econ = {}; try { econ = JSON.parse(fs.readFileSync(EDATA,"utf8")); } catch {}
+    sorted.forEach(([id],i) => { const r=REWARDS[i]||0; if(r>0){ if(!econ[id])econ[id]={coins:0}; econ[id].coins=(econ[id].coins||0)+r; } });
+    fs.writeFileSync(EDATA, JSON.stringify(econ,null,2));
     return channel.send({ embeds: [new EmbedBuilder().setColor(0xe74c3c).setTitle("🏆 Turnamen Suit Selesai!")
-      .setDescription(sorted.map(([id,s],i) => `${["🥇","🥈","🥉"][i]||"•"} <@${id}> — **${s} menang**`).join("\n"))] });
+      .setDescription(sorted.map(([id,s],i) => `${["🥇","🥈","🥉"][i]||"•"} <@${id}> — **${s} menang**${REWARDS[i]?` (+${REWARDS[i]} koin 💰)`:""}`).join("\n"))] });
   }
 
   const [p1, p2] = game.matchups[game.matchIdx];

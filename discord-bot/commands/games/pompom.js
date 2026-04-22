@@ -50,9 +50,18 @@ async function playPom(cid, channel) {
   if (!game) return;
 
   if (game.alive.length < 2) {
+    const winner = game.alive[0];
     activeGames.delete(cid);
+    if (winner) {
+      const fs = require("fs"), path = require("path");
+      const EDATA = path.join(__dirname, "../../data/economy.json");
+      let econ = {}; try { econ = JSON.parse(fs.readFileSync(EDATA,"utf8")); } catch {}
+      if (!econ[winner]) econ[winner] = { coins: 0 };
+      econ[winner].coins = (econ[winner].coins||0) + 75;
+      fs.writeFileSync(EDATA, JSON.stringify(econ,null,2));
+    }
     return channel.send({ embeds: [new EmbedBuilder().setColor(0x57f287).setTitle("🏆 Pemenang!")
-      .setDescription(`<@${game.alive[0]}> **MENANG!** Berhasil melewati semua rintangan POM! 🎉`)] });
+      .setDescription(`<@${winner}> **MENANG!** Berhasil melewati semua rintangan POM! 🎉\n\n💰 +75 koin!`)] });
   }
 
   const current = game.alive[game.idx];

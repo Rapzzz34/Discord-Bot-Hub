@@ -67,8 +67,14 @@ async function playQ(cid, channel, round) {
   if (!game || round > 10) {
     activeGames.delete(cid);
     const sorted = Object.entries(game?.scores || {}).sort(([,a],[,b]) => b-a);
+    const REWARDS = [80, 40, 20];
+    const fs = require("fs"), path = require("path");
+    const EDATA = path.join(__dirname, "../../data/economy.json");
+    let econ = {}; try { econ = JSON.parse(fs.readFileSync(EDATA,"utf8")); } catch {}
+    sorted.forEach(([id],i) => { const r=REWARDS[i]||0; if(r>0){ if(!econ[id])econ[id]={coins:0}; econ[id].coins=(econ[id].coins||0)+r; } });
+    fs.writeFileSync(EDATA, JSON.stringify(econ,null,2));
     return channel.send({ embeds: [new EmbedBuilder().setColor(0x3498db).setTitle("🧠 Trivia Battle Selesai!")
-      .setDescription(sorted.map(([id,s],i) => `${["🥇","🥈","🥉"][i]||"•"} <@${id}> — **${s} poin**`).join("\n"))] });
+      .setDescription(sorted.map(([id,s],i) => `${["🥇","🥈","🥉"][i]||"•"} <@${id}> — **${s} poin**${REWARDS[i]?` (+${REWARDS[i]} koin 💰)`:""}`).join("\n"))] });
   }
 
   let soal;

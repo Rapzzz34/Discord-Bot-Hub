@@ -55,8 +55,16 @@ async function playBomb(cid, channel) {
   if (!game || game.alive.length < 2) {
     const winner = game?.alive[0];
     activeGames.delete(cid);
+    if (winner) {
+      const fs = require("fs"), path = require("path");
+      const EDATA = path.join(__dirname, "../../data/economy.json");
+      let econ = {}; try { econ = JSON.parse(fs.readFileSync(EDATA,"utf8")); } catch {}
+      if (!econ[winner]) econ[winner] = { coins: 0 };
+      econ[winner].coins = (econ[winner].coins||0) + 75;
+      fs.writeFileSync(EDATA, JSON.stringify(econ,null,2));
+    }
     return channel.send({ embeds: [new EmbedBuilder().setColor(0x57f287).setTitle("🏆 Selamat!")
-      .setDescription(winner ? `<@${winner}> **MENANG!** Berhasil selamat dari bom! 🎉` : "Game selesai!")] });
+      .setDescription(winner ? `<@${winner}> **MENANG!** Berhasil selamat dari bom! 🎉\n\n💰 +75 koin!` : "Game selesai!")] });
   }
 
   const tantangan = TANTANGAN[Math.floor(Math.random() * TANTANGAN.length)];

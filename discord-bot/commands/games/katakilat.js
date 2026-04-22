@@ -60,8 +60,14 @@ async function playRound(cid, channel, round) {
   if (!game || round > 5) {
     activeGames.delete(cid);
     const sorted = Object.entries(game?.scores || {}).sort(([,a],[,b]) => b-a);
+    const REWARDS = [80, 40, 20];
+    const fs = require("fs"), path = require("path");
+    const EDATA = path.join(__dirname, "../../data/economy.json");
+    let econ = {}; try { econ = JSON.parse(fs.readFileSync(EDATA,"utf8")); } catch {}
+    sorted.forEach(([id],i) => { const r=REWARDS[i]||0; if(r>0){ if(!econ[id])econ[id]={coins:0}; econ[id].coins=(econ[id].coins||0)+r; } });
+    fs.writeFileSync(EDATA, JSON.stringify(econ,null,2));
     return channel.send({ embeds: [new EmbedBuilder().setColor(0xe67e22).setTitle("⚡ Kata Kilat Selesai!")
-      .setDescription(sorted.map(([id,s],i) => `${["🥇","🥈","🥉"][i]||"•"} <@${id}> — **${s} poin**`).join("\n"))] });
+      .setDescription(sorted.map(([id,s],i) => `${["🥇","🥈","🥉"][i]||"•"} <@${id}> — **${s} poin**${REWARDS[i]?` (+${REWARDS[i]} koin 💰)`:""}`).join("\n"))] });
   }
 
   const kategori = KATEGORI[Math.floor(Math.random() * KATEGORI.length)];
