@@ -183,31 +183,77 @@ module.exports = {
       }
     }, 60_000);
 
-    // ── Hadiah Aktif — drop koin random ke member aktif setiap 3 jam ─────────
-    let lastHadiah = 0;
-    setInterval(async () => {
-      if (Date.now() - lastHadiah < 3*3600_000) return;
-      lastHadiah = Date.now();
-      try {
-        let econ = {}; try { econ = JSON.parse(fs.readFileSync(EDATA,"utf8")); } catch {}
-        const activeUsers = Object.keys(econ).filter(uid=>!uid.includes("anni_")&&econ[uid]&&(econ[uid].xp||0)>0);
-        if (!activeUsers.length) return;
-        const lucky = activeUsers[Math.floor(Math.random()*activeUsers.length)];
-        const bonus = Math.floor(Math.random()*200)+50;
-        if (!econ[lucky]) econ[lucky] = { coins:0 };
-        econ[lucky].coins = (econ[lucky].coins||0)+bonus;
-        fs.writeFileSync(EDATA,JSON.stringify(econ,null,2));
-        for (const guild of client.guilds.cache.values()) {
-          const cfg = loadConfig(guild.id);
-          const ch  = cfg.hadiahChannelId ? guild.channels.cache.get(cfg.hadiahChannelId) :
-            guild.channels.cache.find(c=>c.name.includes("drop-hadiah")) ||
-            guild.channels.cache.find(c=>c.name.includes("giveaway")) ||
-            guild.channels.cache.find(c=>c.name.includes("bot-commands"));
-          if (ch) await ch.send({ embeds:[new EmbedBuilder().setColor(0xf1c40f).setTitle("🎁 Drop Hadiah Acak!")
-            .setDescription(`<@${lucky}> beruntung! Bot bagi-bagi **+${bonus} koin** secara random!\n\nAktif terus biar sering dapet~ 🎉`)] }).catch(()=>{});
-        }
-      } catch {}
-    }, 60_000);
+    // ── Drop Hadiah — siapa cepat klik tombol, dia dapat (anti-inflasi) ───────
+    // Interval acak 8–16 jam, jumlah 30–100 koin, klaim tombol 60 detik
+    const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
+    const scheduleNextDrop = () => {
+      const jamAcak = (Math.random() * 8 + 8) * 3600_000; // 8–16 jam
+      setTimeout(async () => {
+        try {
+          const bonus = Math.floor(Math.random() * 71) + 30; // 30–100 koin
+          for (const guild of client.guilds.cache.values()) {
+            const cfg = loadConfig(guild.id);
+            const ch  = cfg.hadiahChannelId ? guild.channels.cache.get(cfg.hadiahChannelId) :
+              guild.channels.cache.find(c => c.name.includes("drop-hadiah")) ||
+              guild.channels.cache.find(c => c.name.includes("giveaway")) ||
+              guild.channels.cache.find(c => c.name.includes("bot-commands"));
+            if (!ch) continue;
+
+            const row = new ActionRowBuilder().addComponents(
+              new ButtonBuilder().setCustomId("drop_klaim").setLabel("🎁 Klaim!").setStyle(ButtonStyle.Success)
+            );
+            const embed = new EmbedBuilder()
+              .setColor(0xf1c40f)
+              .setTitle("🎁 Drop Hadiah Muncul!")
+              .setDescription(`Klik tombol **🎁 Klaim!** duluan sebelum kadaluarsa!\n\n💰 Hadiah: **${bonus} koin**\n⏱️ Kadaluarsa dalam **60 detik**`)
+              .setFooter({ text: "Siapa cepat dia yang dapat!" })
+              .setTimestamp();
+
+            let msg;
+            try { msg = await ch.send({ embeds: [embed], components: [row] }); } catch { continue; }
+
+            const collector = msg.createMessageComponentCollector({ time: 60_000 });
+            let claimed = false;
+
+            collector.on("collect", async btn => {
+              if (claimed) return btn.reply({ content: "⚠️ Sudah diklaim orang lain!", ephemeral: true });
+              claimed = true;
+              collector.stop();
+
+              // Catat ke ekonomi
+              let econ = {}; try { econ = JSON.parse(fs.readFileSync(EDATA, "utf8")); } catch {}
+              if (!econ[btn.user.id]) econ[btn.user.id] = { coins: 0, xp: 0 };
+              econ[btn.user.id].coins = (econ[btn.user.id].coins || 0) + bonus;
+              fs.writeFileSync(EDATA, JSON.stringify(econ, null, 2));
+
+              await btn.update({
+                embeds: [new EmbedBuilder()
+                  .setColor(0x2ecc71)
+                  .setTitle("🎉 Hadiah Diklaim!")
+                  .setDescription(`<@${btn.user.id}> berhasil klaim **+${bonus} koin**! 🏆\n\nDrop berikutnya muncul dalam 8–16 jam. Stay tune!`)
+                  .setTimestamp()],
+                components: [],
+              });
+            });
+
+            collector.on("end", async (_, reason) => {
+              if (!claimed && reason === "time") {
+                await msg.edit({
+                  embeds: [new EmbedBuilder()
+                    .setColor(0xed4245)
+                    .setTitle("⏰ Drop Kadaluarsa!")
+                    .setDescription(`Tidak ada yang klaim **${bonus} koin** tepat waktu. Sayang banget!\n\nDrop berikutnya datang dalam 8–16 jam lagi.`)
+                    .setTimestamp()],
+                  components: [],
+                }).catch(() => {});
+              }
+            });
+          }
+        } catch (e) { console.error("Drop hadiah error:", e.message); }
+        scheduleNextDrop(); // jadwalkan drop berikutnya
+      }, jamAcak);
+    };
+    scheduleNextDrop(); // mulai jadwal pertama
 
     // ── Pajak Koin — potong 1-2% koin idle setiap 7 hari ────────────────────
     const PAJAK_INTERVAL = 7 * 24 * 60 * 60 * 1000;
