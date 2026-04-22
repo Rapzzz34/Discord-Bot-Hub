@@ -90,6 +90,8 @@ const GLOBAL_COMMAND_NAMES = new Set([
   "zodiak","resep","suratkinta","filosofi","cekvibe","namakarakter","debatai","ceritahoror",
   // Admin (3)
   "slowmode","lockchannel","warnlist",
+  // Fun AI Extras
+  "hdfoto",
 ]);
 
 const guildCommands  = slashCommands.filter(c => !GLOBAL_COMMAND_NAMES.has(c.name));
