@@ -308,5 +308,52 @@ module.exports = {
         fs.writeFileSync(LOMBA, JSON.stringify(lomba, null, 2));
       }
     } catch {}
+
+    // ── Salam Baru: sambut member yang pertama kali ngobrol ──────────────────
+    try {
+      const fs   = require("fs");
+      const path = require("path");
+      const SALAM_PATH = path.join(__dirname, "../data/salamBaru.json");
+      let salamData = {}; try { salamData = JSON.parse(fs.readFileSync(SALAM_PATH,"utf8")); } catch {}
+      const guildSalam = salamData[message.guild.id] || {};
+      if (!guildSalam[userId]) {
+        guildSalam[userId] = { ts: Date.now(), firstChannel: message.channelId };
+        salamData[message.guild.id] = guildSalam;
+        fs.writeFileSync(SALAM_PATH, JSON.stringify(salamData,null,2));
+        const generalCh = message.guild.channels.cache.find(c=>c.name.includes("general")||c.name.includes("umum")) || message.channel;
+        await generalCh.send({ embeds:[new EmbedBuilder().setColor(0x57f287)
+          .setTitle("👋 Member Pertama Ngobrol!")
+          .setDescription(`Halo ${message.author}! 🎉\nIni pertama kalinya kamu ngobrol di server ini!\n\nSelamat datang secara resmi di **${message.guild.name}**! 💙\nJangan sungkan ya, kita semua ramah di sini~`)
+          .setThumbnail(message.author.displayAvatarURL()).setTimestamp()] });
+      }
+    } catch {}
+
+    // ── Auto Slowmode: deteksi flood dan aktifkan slowmode otomatis ──────────
+    try {
+      if (!global.msgFloodTracker) global.msgFloodTracker = new Map();
+      const ch = message.channelId;
+      const now2 = Date.now();
+      if (!global.msgFloodTracker.has(ch)) global.msgFloodTracker.set(ch, []);
+      const times = global.msgFloodTracker.get(ch);
+      times.push(now2);
+      // Hanya simpan 10 detik terakhir
+      const filtered = times.filter(t => now2 - t < 10_000);
+      global.msgFloodTracker.set(ch, filtered);
+      // Jika 10+ pesan dalam 10 detik → aktifkan slowmode 5 detik
+      if (filtered.length >= 10 && !global.slowmodeActive?.has(ch)) {
+        if (!global.slowmodeActive) global.slowmodeActive = new Set();
+        global.slowmodeActive.add(ch);
+        await message.channel.setRateLimitPerUser(5, "Auto-slowmode: flood terdeteksi").catch(()=>{});
+        const notif = await message.channel.send({ embeds:[new EmbedBuilder().setColor(0xfee75c)
+          .setTitle("⚡ Auto-Slowmode Aktif!")
+          .setDescription("Bot mendeteksi banyak pesan dalam waktu singkat!\n\n⏱️ Slowmode **5 detik** aktif selama 30 detik.\n_Tenang-tenang ya!_")] });
+        // Matikan slowmode setelah 30 detik
+        setTimeout(async()=>{
+          await message.channel.setRateLimitPerUser(0).catch(()=>{});
+          global.slowmodeActive?.delete(ch);
+          notif.delete().catch(()=>{});
+        }, 30_000);
+      }
+    } catch {}
   },
 };

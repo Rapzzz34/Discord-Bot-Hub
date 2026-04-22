@@ -72,11 +72,24 @@ const GLOBAL_COMMAND_NAMES = new Set([
   "antiinvite","automod","statschannel","sticky","testwelcome","reaksi","rules","logchannel",
   "event","tiket","serverinfo","quote","userinfo",
   "lombaaktif","rep",
-  // 20 game multiplayer baru
+  // 20 game multiplayer baru (batch sebelumnya)
   "nhie","truthordare","siapaygpaling","bomwaktu","ceritaberantai",
   "balapketik","katatabu","akordkata","ulartangga","rebut",
   "pompom","tebaksuara","kolom","susunkata","rolet",
   "detektifkata","katakilat","triviabattle","rpstournament","tebakfilm",
+  // ── 50 FITUR BARU ────────────────────────────────────────
+  // Economy (9)
+  "kerjasampingan","saham","tokomember","cariloot","heist","airdropadmin","gadai","riwayatkoin","pajaklihat",
+  // Games (12)
+  "tebakangka","duoketik","cerdascermat","mathbattle","countryquiz","anagram","tebakwarna","kartupas","siapberani","wordsearch","tebaksuhu","mimikri",
+  // Social (9)
+  "pujian","anonpesan","pasanganhari","votelagu","moodserver","tandatangan","reviewmember","kolaborasi","captionfoto",
+  // Profile & Achievement (6)
+  "lencana","bio","prestasi","rankcard","gantiwarna","koleksi",
+  // Fun & AI (8)
+  "zodiak","resep","suratkinta","filosofi","cekvibe","namakarakter","debatai","ceritahoror",
+  // Admin (3)
+  "slowmode","lockchannel","warnlist",
 ]);
 
 const guildCommands  = slashCommands.filter(c => !GLOBAL_COMMAND_NAMES.has(c.name));
