@@ -2,8 +2,8 @@
   "1351533559726346341": {
     "daily": {
       "chat10": {
-        "progress": 10,
-        "done": true,
+        "progress": 3,
+        "done": false,
         "claimed": false
       }
     },
@@ -14,14 +14,14 @@
         "claimed": false
       }
     },
-    "lastDailyReset": 1776654320512,
+    "lastDailyReset": 1776827562319,
     "lastWeeklyReset": 1776654320512
   },
   "1401018061401620572": {
     "daily": {
       "chat10": {
-        "progress": 10,
-        "done": true,
+        "progress": 6,
+        "done": false,
         "claimed": false
       }
     },
@@ -32,7 +32,7 @@
         "claimed": false
       }
     },
-    "lastDailyReset": 1776654352745,
+    "lastDailyReset": 1776827522281,
     "lastWeeklyReset": 1776654352745
   },
   "1443785676024844361": {
