@@ -120,36 +120,36 @@ module.exports = {
     try {
       const { updateStats } = require("../commands/admin/statschannel");
 
-      // Auto-buat stats channel kalau belum ada
+      // Auto-buat stats channel khusus kategori sendiri kalau belum ada
       for (const guild of client.guilds.cache.values()) {
         const cfg = loadConfig(guild.id);
         if (!cfg.statsChannel) {
           try {
-            // Cari channel stats yang mungkin sudah ada namanya
-            let statsCh =
-              guild.channels.cache.find(c => c.name.includes("member-stats")) ||
-              guild.channels.cache.find(c => c.name.includes("statistik")) ||
-              guild.channels.cache.find(c => c.name.startsWith("📊"));
+            // Cari atau buat kategori khusus "📊 STATISTIK"
+            let kategoriStats =
+              guild.channels.cache.find(c => c.type === 4 && c.name.toLowerCase().includes("statistik"));
 
-            // Kalau tidak ada, buat baru
+            if (!kategoriStats) {
+              kategoriStats = await guild.channels.create({
+                name: "📊 STATISTIK",
+                type: 4, // GuildCategory
+              });
+              console.log(`📁 Auto-buat kategori STATISTIK di ${guild.name}`);
+            }
+
+            // Cari atau buat channel member-stats di dalam kategori itu
+            let statsCh = guild.channels.cache.find(
+              c => c.parentId === kategoriStats.id && c.name.includes("member-stats")
+            );
+
             if (!statsCh) {
-              // Cari kategori "INFO" atau "SERVER" untuk taruh di sana
-              const kategori =
-                guild.channels.cache.find(c => c.type === 4 && c.name.toLowerCase().includes("info")) ||
-                guild.channels.cache.find(c => c.type === 4 && c.name.toLowerCase().includes("server")) ||
-                guild.channels.cache.find(c => c.type === 4);
-
               statsCh = await guild.channels.create({
                 name: "📊・member-stats",
                 type: 0, // GuildText
-                parent: kategori?.id ?? null,
+                parent: kategoriStats.id,
                 topic: "Statistik member server — update otomatis",
                 permissionOverwrites: [
-                  {
-                    id: guild.id,
-                    allow: ["ViewChannel"],
-                    deny: ["SendMessages"],
-                  },
+                  { id: guild.id, allow: ["ViewChannel"], deny: ["SendMessages"] },
                 ],
               });
               console.log(`📊 Auto-buat stats channel di ${guild.name}`);
