@@ -1,8 +1,15 @@
 const { EmbedBuilder } = require("discord.js");
+const { loadConfig } = require("../utils/config");
+const { updateStats } = require("../commands/admin/statschannel");
 
 module.exports = {
   name: "guildMemberRemove",
   async execute(member, client) {
+    const config = loadConfig(member.guild.id);
+
+    // Update stats channel real-time saat member keluar
+    updateStats(member.guild, config).catch(() => {});
+
     const channel =
       member.guild.channels.cache.find((c) => c.name.includes("general")) ||
       member.guild.channels.cache.find((c) => c.name.includes("perkenalan"));

@@ -1,10 +1,14 @@
 const { EmbedBuilder } = require("discord.js");
 const { loadConfig } = require("../utils/config");
+const { updateStats } = require("../commands/admin/statschannel");
 
 module.exports = {
   name: "guildMemberAdd",
   async execute(member, client) {
     const config = loadConfig(member.guild.id);
+
+    // Update stats channel real-time saat member baru join
+    updateStats(member.guild, config).catch(() => {});
 
     // Cari channel welcome — dari config atau fallback otomatis
     const welcomeChannel = config.welcomeChannelId
@@ -57,7 +61,6 @@ module.exports = {
         const autoRole = member.guild.roles.cache.get(config.autoRoleId);
         if (autoRole) await member.roles.add(autoRole);
       } else {
-        // Fallback: cari role "Member" otomatis
         const memberRole = member.guild.roles.cache.find((r) => r.name === "👤 Member");
         if (memberRole) await member.roles.add(memberRole);
       }
