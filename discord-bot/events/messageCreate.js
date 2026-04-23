@@ -38,6 +38,13 @@ module.exports = {
     const config = getConfig(message.guild.id);
     const userId = message.author.id;
 
+    // ── Auto Hapus: hapus pesan setelah durasi yang dikonfigurasi ────────────
+    const autoHapus = config.autoHapus || {};
+    const hapusDurasi = autoHapus[message.channelId];
+    if (hapusDurasi) {
+      setTimeout(() => message.delete().catch(() => {}), hapusDurasi);
+    }
+
     // ── Streak Grup: catat pesan di channel yang dipantau ─────────────────────
     try {
       const gs = loadGS();

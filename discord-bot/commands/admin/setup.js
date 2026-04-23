@@ -60,7 +60,23 @@ module.exports = {
       .addStringOption(o => o.setName("alasan").setDescription("Alasan airdrop")))
 
     // ── backup ───────────────────────────────────────────────────
-    .addSubcommand(s => s.setName("backup").setDescription("💾 Export semua pengaturan bot ke file JSON")),
+    .addSubcommand(s => s.setName("backup").setDescription("💾 Export semua pengaturan bot ke file JSON"))
+
+    // ── autohapus ────────────────────────────────────────────────
+    .addSubcommand(s => s.setName("autohapus").setDescription("🗑️ Set pesan di channel otomatis terhapus setelah waktu tertentu")
+      .addChannelOption(o => o.setName("channel").setDescription("Channel yang mau diset").setRequired(true).addChannelTypes(ChannelType.GuildText))
+      .addStringOption(o => o.setName("durasi").setDescription("Berapa lama sebelum dihapus?").setRequired(true)
+        .addChoices(
+          { name: "5 detik",   value: "5000"    },
+          { name: "10 detik",  value: "10000"   },
+          { name: "30 detik",  value: "30000"   },
+          { name: "1 menit",   value: "60000"   },
+          { name: "5 menit",   value: "300000"  },
+          { name: "10 menit",  value: "600000"  },
+          { name: "30 menit",  value: "1800000" },
+          { name: "1 jam",     value: "3600000" },
+          { name: "❌ Matikan", value: "off"     },
+        ))),
 
   async execute(interaction) {
     const sub = interaction.options.getSubcommand();
@@ -212,6 +228,34 @@ module.exports = {
       const buf    = Buffer.from(JSON.stringify(backup, null, 2), "utf8");
       const attach = new AttachmentBuilder(buf, { name: `rapp_backup_${interaction.guild.id}_${Date.now()}.json` });
       return interaction.reply({ content: "✅ Backup config berhasil!", files: [attach], ephemeral: true });
+    }
+
+    // ── AUTOHAPUS ─────────────────────────────────────────────────
+    if (sub === "autohapus") {
+      const ch      = interaction.options.getChannel("channel");
+      const durasi  = interaction.options.getString("durasi");
+      if (!cfg.autoHapus) cfg.autoHapus = {};
+
+      if (durasi === "off") {
+        delete cfg.autoHapus[ch.id];
+        saveConfig(interaction.guild.id, cfg);
+        return interaction.reply({ embeds: [new EmbedBuilder()
+          .setColor(0xed4245)
+          .setTitle("🗑️ Auto Hapus Dimatikan")
+          .setDescription(`Pesan di ${ch} tidak akan auto-terhapus lagi.`)
+        ], ephemeral: true });
+      }
+
+      cfg.autoHapus[ch.id] = parseInt(durasi);
+      saveConfig(interaction.guild.id, cfg);
+
+      const label = { "5000":"5 detik","10000":"10 detik","30000":"30 detik","60000":"1 menit","300000":"5 menit","600000":"10 menit","1800000":"30 menit","3600000":"1 jam" }[durasi] || durasi;
+      return interaction.reply({ embeds: [new EmbedBuilder()
+        .setColor(0x57f287)
+        .setTitle("🗑️ Auto Hapus Diaktifkan!")
+        .setDescription(`Semua pesan di ${ch} akan otomatis terhapus setelah **${label}**.\n\n⚠️ Pesan bot tidak ikut terhapus.`)
+        .setFooter({ text: "Matikan dengan pilih ❌ Matikan" })
+      ], ephemeral: true });
     }
   },
 };
