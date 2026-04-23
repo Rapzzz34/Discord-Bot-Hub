@@ -13,7 +13,7 @@ module.exports = {
     await interaction.deferReply();
     try {
       const res = await openai.chat.completions.create({
-        model:"gpt-5-mini",
+        model:"gpt-4o-mini",
         messages:[{ role:"user", content:`Buat karakter RPG untuk "${target.username}" berdasarkan vibe dari username-nya. Sertakan dalam bahasa Indonesia:\n\n⚔️ Nama Karakter (epik)\n🏹 Kelas/Job (unik)\n⭐ Ras (fantasy)\n💪 Stats (HP/ATK/DEF/SPEED/MAGIC/LUCK dari 1-100)\n📖 Backstory singkat (2-3 kalimat dramatis)\n🔥 Skill Signature (nama dan efek keren)\n💬 Kutipan ikonik karakter\n\nBuat se-kreatif dan se-epic mungkin!` }],
         max_completion_tokens:400,
       });

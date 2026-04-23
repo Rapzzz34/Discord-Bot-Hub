@@ -29,7 +29,7 @@ module.exports = {
     await interaction.deferReply();
     try {
       const res = await openai.chat.completions.create({
-        model:"gpt-5-mini",
+        model:"gpt-4o-mini",
         messages:[{ role:"user", content:`Kamu adalah senior developer yang review kode ${bahasa}. Analisa kode berikut:\n\nMasalah/Konteks: ${masalah}\n\n\`\`\`${bahasa.toLowerCase()}\n${kode}\n\`\`\`\n\nBerikan:\n1. Ringkasan masalah yang ditemukan\n2. Saran perbaikan spesifik\n3. Versi kode yang sudah diperbaiki (kalau ada bug)\n\nGunakan bahasa Indonesia yang jelas. Kalau kodenya sudah bagus, puji dulu baru kasih saran improvement.` }],
         max_completion_tokens:800,
       });

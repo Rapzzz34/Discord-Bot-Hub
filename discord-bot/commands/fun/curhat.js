@@ -27,7 +27,7 @@ module.exports = {
         ceria:   "Sambil tetap empati, coba angkat mood-nya dengan sedikit humor positif dan kata-kata semangat.",
       }[mau];
       const res = await openai.chat.completions.create({
-        model:"gpt-5-mini",
+        model:"gpt-4o-mini",
         messages:[{ role:"system", content:`Kamu adalah Rapp, teman curhat yang empatik dan bijak. Bicara bahasa Indonesia gaul yang hangat. ${instruksi}` },
           { role:"user", content:cerita }],
         max_completion_tokens:500,

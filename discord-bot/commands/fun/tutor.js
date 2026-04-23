@@ -26,7 +26,7 @@ module.exports = {
     await interaction.deferReply();
     try {
       const res = await openai.chat.completions.create({
-        model:"gpt-5-mini",
+        model:"gpt-4o-mini",
         messages:[{ role:"user", content:`Kamu adalah tutor ${mapel} yang sabar dan jelas. Jelaskan atau kerjakan soal berikut step by step dalam bahasa Indonesia yang mudah dipahami pelajar Indonesia. Gunakan contoh yang relevan. Kalau ada rumus, tuliskan dengan jelas.\n\nSoal/Topik: ${soal}` }],
         max_completion_tokens:700,
       });

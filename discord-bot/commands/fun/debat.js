@@ -28,7 +28,7 @@ module.exports = {
       await m.delete().catch(()=>{});
       try {
         const res = await openai.chat.completions.create({
-          model:"gpt-5-mini",
+          model:"gpt-4o-mini",
           messages:[
             { role:"system", content:`Kamu sedang debat tentang "${g.topik}". Kamu mengambil posisi ${g.posisi==="pro"?"KONTRA":"PRO"}. Balas argumen lawan dengan logika yang kuat, singkat (3-4 kalimat), dan dalam bahasa Indonesia gaul. Ini ronde ${g.ronde} dari 3.` },
             ...g.riwayat,
@@ -48,7 +48,7 @@ module.exports = {
           active.delete(gameId);
           // AI nilai debat
           const nilai = await openai.chat.completions.create({
-            model:"gpt-5-mini",
+            model:"gpt-4o-mini",
             messages:[{ role:"user", content:`Berikan penilaian singkat debat ini tentang "${g.topik}" berdasarkan kualitas argumen. Nyatakan siapa yang lebih unggul dan kenapa, dalam 2-3 kalimat bahasa Indonesia gaul.` }],
             max_completion_tokens:150,
           }).catch(()=>null);

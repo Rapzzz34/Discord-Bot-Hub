@@ -13,7 +13,7 @@ module.exports = {
     await interaction.deferReply();
     try {
       const res = await openai.chat.completions.create({
-        model:"gpt-5-mini",
+        model:"gpt-4o-mini",
         messages:[{ role:"user", content:`Buat 3 gombal lucu, cringe, tapi manis dalam bahasa Indonesia gaul buat seseorang bernama "${nama}". Gombal harus kreatif, unik, dan bikin senyum. Format: nomor + gombalnya.` }],
         max_completion_tokens:250,
       });

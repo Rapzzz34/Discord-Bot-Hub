@@ -13,7 +13,7 @@ module.exports = {
     await interaction.deferReply();
     try {
       const res = await openai.chat.completions.create({
-        model:"gpt-5-mini",
+        model:"gpt-4o-mini",
         messages:[{ role:"user", content:`Buat roast lucu dan satir dalam bahasa Indonesia gaul untuk user Discord bernama "${target.username}". Roast-nya harus bercanda, tidak kasar secara personal, dan tidak menyinggung SARA. Panjang sekitar 3-4 kalimat yang mengocok perut. Gunakan humor yang cerdas dan playful.` }],
         max_completion_tokens:200,
       });

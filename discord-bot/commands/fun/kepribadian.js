@@ -31,7 +31,7 @@ module.exports = {
       const ringkasan = g.jawaban.map((j,i)=>`${i+1}. ${j.q} → ${j.a}`).join("\n");
       try {
         const res = await openai.chat.completions.create({
-          model:"gpt-5-mini",
+          model:"gpt-4o-mini",
           messages:[{ role:"user", content:`Berdasarkan jawaban tes kepribadian berikut:\n${ringkasan}\n\nBuat analisis kepribadian yang menarik, personal, dan menghibur dalam bahasa Indonesia gaul. Sertakan: nama tipe kepribadian yang unik, ciri-ciri utama, kelebihan, kelemahan, dan cocoknya kerja/berteman sama siapa. Panjang sekitar 150 kata.` }],
           max_completion_tokens:400,
         });

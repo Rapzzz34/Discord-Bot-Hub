@@ -24,7 +24,7 @@ module.exports = {
     await interaction.deferReply();
     try {
       const res = await openai.chat.completions.create({
-        model:"gpt-5-mini",
+        model:"gpt-4o-mini",
         messages:[{ role:"user", content:[
           { type:"image_url", image_url:{ url:foto.url } },
           { type:"text", text:`Lihat foto ini dan buat 3 pilihan caption Instagram dalam bahasa Indonesia dengan vibe "${vibe}". Sertakan emoji yang relevan dan 5 hashtag per caption. Format: nomor, caption, lalu hashtag di baris baru.` },

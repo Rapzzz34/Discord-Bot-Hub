@@ -21,7 +21,7 @@ module.exports = {
     await interaction.deferReply();
     try {
       const res = await openai.chat.completions.create({
-        model:"gpt-5-mini",
+        model:"gpt-4o-mini",
         messages:[{ role:"user", content:`Buat prediksi masa depan yang absurd, lucu, dan dramatis untuk ${interaction.user.username} mengenai "${aspek}". Tulis seolah-olah kamu peramal sakti yang benar-benar serius tapi isinya ridiculous. 3-4 paragraf, bahasa Indonesia gaul, sertakan detail random yang spesifik dan konyol. Akhiri dengan 'ramalan' yang sangat tidak terduga.` }],
         max_completion_tokens:400,
       });

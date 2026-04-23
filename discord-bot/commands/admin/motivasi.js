@@ -46,7 +46,7 @@ async function kirimMotivasi(guild, ch, openai) {
   try {
     const hari = new Date().toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long"});
     const res  = await openai.chat.completions.create({
-      model:"gpt-5-mini",
+      model:"gpt-4o-mini",
       messages:[{ role:"user", content:`Buat 1 kata motivasi/inspirasi dalam bahasa Indonesia yang singkat tapi dalam dan mengena. Tambahkan juga 1 paragraf singkat penjelasannya (2-3 kalimat). Cocok untuk memulai hari ${hari}. Buat yang segar dan tidak klise.` }],
       max_completion_tokens:200,
     });

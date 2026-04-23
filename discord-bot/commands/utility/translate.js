@@ -20,7 +20,7 @@ module.exports = {
     await interaction.deferReply();
     try {
       const res = await openai.chat.completions.create({
-        model:"gpt-5-mini",
+        model:"gpt-4o-mini",
         messages:[{ role:"user", content:`Terjemahkan teks berikut dari bahasa ${dari} ke bahasa ${ke}. Hanya balas dengan hasil terjemahan saja, tanpa penjelasan tambahan.\n\nTeks: ${teks}` }],
         max_completion_tokens:500,
       });

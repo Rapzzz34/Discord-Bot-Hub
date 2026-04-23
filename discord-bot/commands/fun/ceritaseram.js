@@ -23,7 +23,7 @@ module.exports = {
     await interaction.deferReply();
     try {
       const res = await openai.chat.completions.create({
-        model:"gpt-5-mini",
+        model:"gpt-4o-mini",
         messages:[{ role:"user", content:`Tulis cerita horror pendek (4-6 paragraf) dalam bahasa Indonesia dengan setting "${setting}" dan tema "${tema}". Buat yang menegangkan, punya twist akhir, dan benar-benar bikin merinding. Gunakan deskripsi yang vivid dan atmosfer yang mencekam. Jangan terlalu gore, lebih ke psychological horror.` }],
         max_completion_tokens:600,
       });

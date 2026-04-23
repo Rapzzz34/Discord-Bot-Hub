@@ -17,7 +17,7 @@ module.exports = {
     await interaction.deferReply();
     try {
       const res = await openai.chat.completions.create({
-        model:"gpt-5-mini",
+        model:"gpt-4o-mini",
         messages:[{ role:"user", content:`Buat ramalan bintang lucu dan menghibur dalam bahasa Indonesia gaul untuk bintang ${bintang} pada ${hari}. Ramalan harus mencakup: (1) Umum/energi hari ini, (2) Cinta & hubungan, (3) Karir/belajar, (4) Saran hari ini. Buat ramalan yang menghibur, sedikit dramatis, tapi tetap positif. Jangan terlalu serius.` }],
         max_completion_tokens:350,
       });

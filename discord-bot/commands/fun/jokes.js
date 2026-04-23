@@ -23,7 +23,7 @@ module.exports = {
     await interaction.deferReply();
     try {
       const res = await openai.chat.completions.create({
-        model:"gpt-5-mini",
+        model:"gpt-4o-mini",
         messages:[{ role:"user", content:`Buat 3 jokes ${tipe}${topik?` tentang "${topik}"`:""}. Dalam bahasa Indonesia. Format: nomor, setup, lalu punchline di baris baru (bisa pakai "..." atau "Jawab:"). Pastikan benar-benar lucu dan fresh, tidak klise!` }],
         max_completion_tokens:350,
       });

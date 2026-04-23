@@ -20,7 +20,7 @@ module.exports = {
     await interaction.deferReply();
     try {
       const res = await openai.chat.completions.create({
-        model:"gpt-5-mini",
+        model:"gpt-4o-mini",
         messages:[{ role:"user", content:`Buat 1 dare yang ${level} untuk Discord server. Dare harus bisa dilakukan di chat Discord (bukan irl). Contoh: kirim pesan aneh, ganti nickname, kirim voice message nyanyi, dll. Kreatif, spesifik, dan lucu. Tuliskan dare-nya saja dalam 1-2 kalimat.` }],
         max_completion_tokens:100,
       });

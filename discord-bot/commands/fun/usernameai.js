@@ -23,7 +23,7 @@ module.exports = {
     await interaction.deferReply({ ephemeral:true });
     try {
       const res = await openai.chat.completions.create({
-        model:"gpt-5-mini",
+        model:"gpt-4o-mini",
         messages:[{ role:"user", content:`Suggest 5 username Discord yang ${gaya} untuk orang dengan deskripsi: "${deskripsi}". Setiap username harus:\n- Pendek dan memorable (4-15 karakter)\n- Unik dan belum umum\n- Boleh pakai angka, underscore, atau titik\n\nFormat: nomor, username, lalu penjelasan singkat kenapa keren. Bahasa Indonesia.` }],
         max_completion_tokens:300,
       });

@@ -13,7 +13,7 @@ module.exports = {
     await interaction.deferReply();
     try {
       const res = await openai.chat.completions.create({
-        model:"gpt-5-mini",
+        model:"gpt-4o-mini",
         messages:[{ role:"user", content:`Buat visi-misi hidup yang absurd tapi motivatif untuk seseorang dengan username Discord "${target.username}". Berdasarkan vibes dari username-nya, buat:\n\n🌟 VISI (1 paragraf epik)\n🎯 MISI (5 poin actionable tapi absurd)\n💪 TAGLINE HIDUP (1 kalimat memorable)\n\nGaya penulisan: serius seperti proposal bisnis tapi isinya relatable dan lucu. Bahasa Indonesia gaul!` }],
         max_completion_tokens:400,
       });

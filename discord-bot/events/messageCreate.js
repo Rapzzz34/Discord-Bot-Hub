@@ -257,7 +257,7 @@ module.exports = {
           if (msgs.length > 10) msgs.splice(0, msgs.length - 10);
 
           const res = await openai.chat.completions.create({
-            model: "gpt-5-mini",
+            model: "gpt-4o-mini",
             messages: [{ role: "system", content: SYSTEM_PROMPT }, ...msgs],
             max_completion_tokens: 512,
           });

@@ -22,8 +22,8 @@ module.exports = {
 
     try {
       const [r1,r2] = await Promise.all([
-        openai.chat.completions.create({ model:"gpt-5-mini", messages:[{ role:"user", content:`Buat roast savage dan lucu dalam bahasa Indonesia gaul untuk username Discord "${interaction.guild.members.cache.get(b.userId)?.displayName||"seseorang"}". 3-4 kalimat, kreatif, tidak menyinggung ras/agama. Langsung ke roast-nya aja!` }], max_completion_tokens:200 }),
-        openai.chat.completions.create({ model:"gpt-5-mini", messages:[{ role:"user", content:`Buat roast savage dan lucu dalam bahasa Indonesia gaul untuk username Discord "${interaction.guild.members.cache.get(b.targetId)?.displayName||"seseorang"}". 3-4 kalimat, kreatif, tidak menyinggung ras/agama. Langsung ke roast-nya aja!` }], max_completion_tokens:200 }),
+        openai.chat.completions.create({ model:"gpt-4o-mini", messages:[{ role:"user", content:`Buat roast savage dan lucu dalam bahasa Indonesia gaul untuk username Discord "${interaction.guild.members.cache.get(b.userId)?.displayName||"seseorang"}". 3-4 kalimat, kreatif, tidak menyinggung ras/agama. Langsung ke roast-nya aja!` }], max_completion_tokens:200 }),
+        openai.chat.completions.create({ model:"gpt-4o-mini", messages:[{ role:"user", content:`Buat roast savage dan lucu dalam bahasa Indonesia gaul untuk username Discord "${interaction.guild.members.cache.get(b.targetId)?.displayName||"seseorang"}". 3-4 kalimat, kreatif, tidak menyinggung ras/agama. Langsung ke roast-nya aja!` }], max_completion_tokens:200 }),
       ]);
       const roast1 = r1.choices[0]?.message?.content || "Roastnya nggak jadi...";
       const roast2 = r2.choices[0]?.message?.content || "Roastnya nggak jadi...";

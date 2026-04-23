@@ -43,7 +43,7 @@ Format: **JUDUL**\n\n(isi cerita)`;
 
     try {
       const res = await openai.chat.completions.create({
-        model: "gpt-5-mini",
+        model: "gpt-4o-mini",
         messages: [{ role: "user", content: prompt }],
         max_completion_tokens: 600,
       });

@@ -56,7 +56,7 @@ module.exports = {
 
     try {
       const res = await openai.chat.completions.create({
-        model: "gpt-5-mini",
+        model: "gpt-4o-mini",
         messages: [
           { role: "system", content: SYSTEM_PROMPT },
           ...msgs,
