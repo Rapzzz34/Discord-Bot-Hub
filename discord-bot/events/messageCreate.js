@@ -45,6 +45,17 @@ module.exports = {
       setTimeout(() => message.delete().catch(() => {}), hapusDurasi);
     }
 
+    // ── Filter Kata: hapus pesan yang mengandung kata terlarang ──────────────
+    const filterKata = config.filterKata || [];
+    if (filterKata.length > 0) {
+      const isiPesan = message.content.toLowerCase();
+      const ketemu   = filterKata.find(k => isiPesan.includes(k));
+      if (ketemu) {
+        message.delete().catch(() => {});
+        return;
+      }
+    }
+
     // ── Streak Grup: catat pesan di channel yang dipantau ─────────────────────
     try {
       const gs = loadGS();

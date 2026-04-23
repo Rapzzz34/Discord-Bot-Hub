@@ -62,22 +62,6 @@ module.exports = {
     // ── backup ───────────────────────────────────────────────────
     .addSubcommand(s => s.setName("backup").setDescription("💾 Export semua pengaturan bot ke file JSON"))
 
-    // ── autohapusfoto ─────────────────────────────────────────────
-    .addSubcommand(s => s.setName("autohapusfoto").setDescription("🖼️ Set foto/gambar di channel otomatis terhapus setelah waktu tertentu")
-      .addChannelOption(o => o.setName("channel").setDescription("Channel yang mau diset").setRequired(true).addChannelTypes(ChannelType.GuildText))
-      .addStringOption(o => o.setName("durasi").setDescription("Berapa lama sebelum foto dihapus?").setRequired(true)
-        .addChoices(
-          { name: "5 detik",    value: "5000"    },
-          { name: "10 detik",   value: "10000"   },
-          { name: "30 detik",   value: "30000"   },
-          { name: "1 menit",    value: "60000"   },
-          { name: "5 menit",    value: "300000"  },
-          { name: "10 menit",   value: "600000"  },
-          { name: "30 menit",   value: "1800000" },
-          { name: "1 jam",      value: "3600000" },
-          { name: "❌ Matikan", value: "off"      },
-        )))
-
     // ── autohapus ────────────────────────────────────────────────
     .addSubcommand(s => s.setName("autohapus").setDescription("🗑️ Set pesan di channel otomatis terhapus setelah waktu tertentu")
       .addChannelOption(o => o.setName("channel").setDescription("Channel yang mau diset").setRequired(true).addChannelTypes(ChannelType.GuildText))
