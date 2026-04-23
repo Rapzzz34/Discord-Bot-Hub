@@ -36,17 +36,27 @@ module.exports={
       if(!econ[uid])econ[uid]={coins:0};
       if((econ[uid].coins||0)<pilihan.harga) return interaction.reply({content:`❌ Butuh **${pilihan.harga} koin**! Kamu punya ${econ[uid].coins||0}.`,ephemeral:true});
       try{
-        const member=await interaction.guild.members.fetch(uid);
-        let role=interaction.guild.roles.cache.find(r=>r.name===`Warna:${pilihan.hex}`);
-        if(!role){role=await interaction.guild.roles.create({name:`Warna:${pilihan.hex}`,color:pilihan.hex,reason:"Warna nama member"});}
-        // Hapus role warna lama
-        const oldRoles=member.roles.cache.filter(r=>r.name.startsWith("Warna:"));
-        for(const[,r]of oldRoles)await member.roles.remove(r).catch(()=>{});
-        await member.roles.add(role);
-        econ[uid].coins-=pilihan.harga;fs.writeFileSync(EDATA,JSON.stringify(econ,null,2));
-        return interaction.reply({embeds:[new EmbedBuilder().setColor(parseInt(pilihan.hex.replace("#",""),16)).setTitle("✅ Warna Nama Diubah!")
-          .setDescription(`Nama kamu sekarang berwarna **${pilihan.nama}**!\n\n💸 -${pilihan.harga} koin | Saldo: ${econ[uid].coins.toLocaleString()}`)],ephemeral:true});
-      } catch(e) {return interaction.reply({content:"❌ Bot tidak punya permission untuk kelola role!",ephemeral:true});}
+        const member = await interaction.guild.members.fetch(uid);
+
+        // Cari/buat role warna baru
+        let role = interaction.guild.roles.cache.find(r => r.name === `Warna:${pilihan.hex}`);
+        if (!role) {
+          role = await interaction.guild.roles.create({ name:`Warna:${pilihan.hex}`, color:pilihan.hex, reason:"Warna nama member" });
+        }
+
+        // Ganti semua role warna sekaligus (atomik — tidak ada celah warna lama masih aktif)
+        const rolesKecualiWarnaLama = member.roles.cache.filter(r => !r.name.startsWith("Warna:"));
+        await member.roles.set([...rolesKecualiWarnaLama.keys(), role.id]);
+
+        econ[uid].coins -= pilihan.harga;
+        fs.writeFileSync(EDATA, JSON.stringify(econ, null, 2));
+
+        return interaction.reply({ embeds:[new EmbedBuilder()
+          .setColor(parseInt(pilihan.hex.replace("#",""), 16))
+          .setTitle("✅ Warna Nama Diubah!")
+          .setDescription(`Nama kamu sekarang berwarna **${pilihan.nama}**!\n\n💸 -${pilihan.harga} koin | Saldo: ${econ[uid].coins.toLocaleString()}`)
+        ], flags: 64 });
+      } catch(e) { return interaction.reply({ content:`❌ Bot tidak punya permission untuk kelola role! (${e.message})`, flags: 64 }); }
     }
     if(sub==="reset"){
       try{
