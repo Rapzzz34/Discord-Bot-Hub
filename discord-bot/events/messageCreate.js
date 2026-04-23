@@ -7,6 +7,7 @@ const path             = require("path");
 const GSPATH = path.join(__dirname, "../data/groupstreak.json");
 function loadGS() { try { return JSON.parse(fs.readFileSync(GSPATH,"utf8")); } catch { return {}; } }
 function saveGS(d)  { fs.writeFileSync(GSPATH, JSON.stringify(d, null, 2)); }
+const { updateChannelName } = require("../commands/fun/streakgrup");
 
 const XP_COOLDOWN  = new Map();
 const aiHistory    = new Map();
@@ -48,7 +49,10 @@ module.exports = {
           gs[message.guild.id] = gd;
           saveGS(gs);
 
-          // Kalau baru nyentuh 2 orang pertama kali hari ini, kasih notif kecil
+          // Update nama channel setiap ada orang baru
+          await updateChannelName(message.channel, gd);
+
+          // Notif kecil saat orang ke-2 kirim
           if (gd.usersToday.length === 2) {
             message.channel.send({ embeds: [new EmbedBuilder()
               .setColor(0xff4500)

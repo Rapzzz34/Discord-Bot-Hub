@@ -1,30 +1,34 @@
 {
   "1495041161583132676": {
-    "xp": 98,
+    "xp": 177,
     "level": 6,
-    "coins": 1329,
+    "coins": 1579,
     "lastDaily": 0,
-    "username": "natadekoko_128"
+    "username": "natadekoko_128",
+    "bank": 0,
+    "lastInterest": 1776946996637
   },
   "1401018061401620572": {
     "xp": 319,
     "level": 4,
-    "coins": 2304,
+    "coins": 2804,
     "lastDaily": 0,
     "username": "bubbleyuppys"
   },
   "1443785676024844361": {
     "xp": 327,
     "level": 4,
-    "coins": 1251,
+    "coins": 1751,
     "lastDaily": 0,
     "username": "dwiii27_32808"
   },
   "1351533559726346341": {
-    "xp": 24,
+    "xp": 105,
     "level": 6,
-    "coins": 892,
+    "coins": 1392,
     "lastDaily": 0,
-    "username": "anomali0911_29407"
+    "username": "anomali0911_29407",
+    "bank": 0,
+    "lastInterest": 1776946953969
   }
 }

@@ -346,6 +346,7 @@ module.exports = {
     const GSPATH = path.join(__dirname, "../data/groupstreak.json");
     const loadGS = () => { try { return JSON.parse(fs.readFileSync(GSPATH,"utf8")); } catch { return {}; } };
     const saveGS = d  => fs.writeFileSync(GSPATH, JSON.stringify(d, null, 2));
+    const { updateChannelName } = require("../commands/fun/streakgrup");
 
     setInterval(async () => {
       const gs  = loadGS();
@@ -394,6 +395,9 @@ module.exports = {
         gd.usersToday = [];
         gd.lastReset  = now;
         gs[gid] = gd;
+
+        // Update nama channel ke 💀 setelah reset
+        if (ch) await updateChannelName(ch, gd).catch(() => {});
       }
       saveGS(gs);
     }, 60_000); // cek tiap menit

@@ -6,7 +6,19 @@ const GSPATH = path.join(__dirname, "../../data/groupstreak.json");
 function loadGS() { try { return JSON.parse(fs.readFileSync(GSPATH, "utf8")); } catch { return {}; } }
 function saveGS(d) { fs.writeFileSync(GSPATH, JSON.stringify(d, null, 2)); }
 
+// Update nama channel: 💀 / 🔥1 / 🔥2 di depan nama asli
+async function updateChannelName(channel, gd) {
+  if (!channel) return;
+  const sudah  = (gd.usersToday || []).length;
+  const base   = gd.originalName || "general";
+  const prefix = sudah === 0 ? "💀" : sudah === 1 ? "🔥1" : "🔥2";
+  const newName = `${prefix}・${base}`;
+  if (channel.name !== newName) await channel.setName(newName).catch(() => {});
+}
+
 module.exports = {
+  updateChannelName,
+
   data: new SlashCommandBuilder()
     .setName("streakgrup")
     .setDescription("🔥 Streak server bareng — minimal 2 orang kirim pesan tiap 24 jam!")
@@ -31,26 +43,34 @@ module.exports = {
       if (!interaction.member.permissions.has(PermissionFlagsBits.ManageGuild))
         return interaction.reply({ content: "❌ Butuh izin Manage Server!", flags: 64 });
 
-      const ch     = interaction.options.getChannel("channel");
-      d.channelId  = ch.id;
-      d.streak     = 0;
-      d.lastReset  = Date.now();
-      d.usersToday = [];
-      d.active     = true;
+      const ch = interaction.options.getChannel("channel");
+
+      // Simpan nama asli channel (hapus prefix lama kalau sudah ada)
+      const cleanName = ch.name.replace(/^[🔥💀\d✅·・\s]+/, "").trim() || ch.name;
+
+      d.channelId    = ch.id;
+      d.originalName = cleanName;
+      d.streak       = 0;
+      d.lastReset    = Date.now();
+      d.usersToday   = [];
+      d.active       = true;
       gs[gid] = d;
       saveGS(gs);
+
+      // Langsung set nama channel ke 💀 (belum ada yang kirim)
+      await updateChannelName(ch, d);
 
       return interaction.reply({ embeds: [new EmbedBuilder()
         .setColor(0xff4500)
         .setTitle("🔥 Streak Grup Aktif!")
         .setDescription(
-          `Channel: ${ch}\n\n` +
+          `Channel dipantau: ${ch}\n\n` +
           `**Cara kerja:**\n` +
-          `> Setiap 24 jam, minimal **2 orang** harus kirim pesan\n` +
-          `> 🔥1 = 1 orang sudah kirim\n` +
-          `> 🔥2 = 2 orang sudah kirim → streak aman!\n` +
-          `> Kalau tidak terpenuhi, streak **reset ke 0**\n\n` +
-          `*Cek kapanpun: \`/streakgrup status\`*`
+          `> Nama channel otomatis berubah:\n` +
+          `> 💀・channel = belum ada yang kirim\n` +
+          `> 🔥1・channel = 1 orang sudah kirim\n` +
+          `> 🔥2・channel = 2 orang sudah kirim → streak aman!\n\n` +
+          `*Cek detail: \`/streakgrup status\`*`
         )
       ] });
     }
@@ -67,20 +87,17 @@ module.exports = {
       const sisaJam = Math.floor(sisaMs / 3600000);
       const sisaMnt = Math.floor((sisaMs % 3600000) / 60000);
 
-      // Display 🔥 kayak TikTok
       const fireDisplay = sudah === 0 ? "💀" : sudah === 1 ? "🔥1" : "🔥2";
       const statusText  = sudah >= 2
         ? "✅ **Aman!** Streak terjaga hari ini"
-        : sudah === 1
-        ? "⚠️ **Butuh 1 orang lagi!**"
+        : sudah === 1 ? "⚠️ **Butuh 1 orang lagi!**"
         : "❌ **Belum ada yang aktif hari ini!**";
 
-      // Milestone berikutnya
-      const milestones  = [3, 7, 14, 30, 60, 100];
-      const nextMile    = milestones.find(m => m > streak) ?? 100;
-      const prevMile    = [...milestones].reverse().find(m => m <= streak) ?? 0;
-      const progress    = nextMile === prevMile ? 10 : Math.round(((streak - prevMile) / (nextMile - prevMile)) * 10);
-      const bar         = "🔥".repeat(Math.min(progress, 10)) + "⬛".repeat(Math.max(0, 10 - progress));
+      const milestones = [3, 7, 14, 30, 60, 100];
+      const nextMile   = milestones.find(m => m > streak) ?? 100;
+      const prevMile   = [...milestones].reverse().find(m => m <= streak) ?? 0;
+      const progress   = nextMile === prevMile ? 10 : Math.round(((streak - prevMile) / (nextMile - prevMile)) * 10);
+      const bar        = "🔥".repeat(Math.min(progress, 10)) + "⬛".repeat(Math.max(0, 10 - progress));
 
       const embed = new EmbedBuilder()
         .setColor(sudah >= 2 ? 0xff4500 : sudah === 1 ? 0xfee75c : 0x555555)
@@ -112,6 +129,11 @@ module.exports = {
       d.lastReset  = Date.now();
       gs[gid] = d;
       saveGS(gs);
+
+      // Update nama channel ke 💀
+      const ch = interaction.guild.channels.cache.get(d.channelId);
+      await updateChannelName(ch, d);
+
       return interaction.reply({ embeds: [new EmbedBuilder()
         .setColor(0xed4245)
         .setTitle("💔 Streak Direset!")
