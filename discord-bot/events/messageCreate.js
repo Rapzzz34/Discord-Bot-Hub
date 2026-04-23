@@ -2,6 +2,11 @@ const { EmbedBuilder } = require("discord.js");
 const { addXP }        = require("../utils/economy");
 const { getConfig }    = require("../utils/config");
 const OpenAI           = require("openai");
+const fs               = require("fs");
+const path             = require("path");
+const GSPATH = path.join(__dirname, "../data/groupstreak.json");
+function loadGS() { try { return JSON.parse(fs.readFileSync(GSPATH,"utf8")); } catch { return {}; } }
+function saveGS(d)  { fs.writeFileSync(GSPATH, JSON.stringify(d, null, 2)); }
 
 const XP_COOLDOWN  = new Map();
 const aiHistory    = new Map();
@@ -31,6 +36,28 @@ module.exports = {
 
     const config = getConfig(message.guild.id);
     const userId = message.author.id;
+
+    // ── Streak Grup: catat pesan di channel yang dipantau ─────────────────────
+    try {
+      const gs = loadGS();
+      const gd = gs[message.guild.id];
+      if (gd?.active && gd?.channelId === message.channelId) {
+        if (!gd.usersToday) gd.usersToday = [];
+        if (!gd.usersToday.includes(userId)) {
+          gd.usersToday.push(userId);
+          gs[message.guild.id] = gd;
+          saveGS(gs);
+
+          // Kalau baru nyentuh 2 orang pertama kali hari ini, kasih notif kecil
+          if (gd.usersToday.length === 2) {
+            message.channel.send({ embeds: [new EmbedBuilder()
+              .setColor(0xff4500)
+              .setDescription(`🔥 **Streak aman!** 2 orang sudah kirim pesan hari ini. Streak server: **${gd.streak} hari** — terus pertahanin!`)
+            ]}).catch(() => {});
+          }
+        }
+      }
+    } catch {}
 
     // ── Filter: ketik "y" doang → Rapp marah 😤 ──────────────────────────────
     if (/^y+\.?!?$/i.test(message.content.trim()) && message.content.trim().length <= 3) {

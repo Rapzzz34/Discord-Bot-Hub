@@ -341,5 +341,61 @@ module.exports = {
         }
       } catch(e) { console.error("Pajak error:", e.message); }
     }, PAJAK_INTERVAL);
+
+    // ── Streak Grup — cek setiap menit, reset/naik tiap 24 jam ───────────────
+    const GSPATH = path.join(__dirname, "../data/groupstreak.json");
+    const loadGS = () => { try { return JSON.parse(fs.readFileSync(GSPATH,"utf8")); } catch { return {}; } };
+    const saveGS = d  => fs.writeFileSync(GSPATH, JSON.stringify(d, null, 2));
+
+    setInterval(async () => {
+      const gs  = loadGS();
+      const now = Date.now();
+      const WINDOW = 24 * 60 * 60 * 1000;
+
+      for (const [gid, gd] of Object.entries(gs)) {
+        if (!gd?.active || !gd?.channelId) continue;
+        if (now - (gd.lastReset || 0) < WINDOW) continue; // belum 24 jam
+
+        const guild = client.guilds.cache.get(gid);
+        const ch    = guild?.channels.cache.get(gd.channelId);
+        const ok    = (gd.usersToday || []).length >= 2;
+
+        if (ok) {
+          gd.streak = (gd.streak || 0) + 1;
+          if (ch) {
+            const tier = gd.streak >= 100 ? "🌋🔥🌋" : gd.streak >= 30 ? "⚡🔥⚡" : gd.streak >= 14 ? "🔥🔥🔥" : gd.streak >= 7 ? "🔥🔥" : "🔥";
+            await ch.send({ embeds: [new EmbedBuilder()
+              .setColor(0xff4500)
+              .setTitle(`${tier} STREAK BERLANJUT! ${tier}`)
+              .setDescription(
+                `# 🔥 ${gd.streak} Hari!\n\n` +
+                `Server berhasil mempertahankan streak!\n` +
+                `**${(gd.usersToday||[]).length} orang** aktif kemarin.\n\n` +
+                `_24 jam ke depan harus ada minimal 2 orang kirim pesan lagi ya!_`
+              )
+            ]}).catch(() => {});
+          }
+        } else {
+          const lamanya = gd.streak || 0;
+          gd.streak = 0;
+          if (ch && lamanya > 0) {
+            await ch.send({ embeds: [new EmbedBuilder()
+              .setColor(0xed4245)
+              .setTitle("💔 STREAK PUTUS!")
+              .setDescription(
+                `Streak **${lamanya} hari** hancur karena tidak ada yang aktif kemarin...\n\n` +
+                `😭 Cuma **${(gd.usersToday||[]).length}/2** orang yang kirim pesan.\n\n` +
+                `*Yuk mulai lagi dari awal! Jangan malas!*`
+              )
+            ]}).catch(() => {});
+          }
+        }
+
+        gd.usersToday = [];
+        gd.lastReset  = now;
+        gs[gid] = gd;
+      }
+      saveGS(gs);
+    }, 60_000); // cek tiap menit
   },
 };
