@@ -115,17 +115,64 @@ module.exports = {
     setInterval(birthdayCheck, 60 * 60 * 1000); // cek setiap jam
     birthdayCheck(); // cek langsung saat startup
 
-    // Stats channel — update tiap 10 menit (disabled if module not found)
-    const { loadConfig }   = require("../utils/config");
+    // Stats channel — auto-buat + update tiap 10 menit
+    const { loadConfig, saveConfig: saveCfg } = require("../utils/config");
     try {
-      const { updateStats }  = require("../commands/admin/statschannel");
+      const { updateStats } = require("../commands/admin/statschannel");
+
+      // Auto-buat stats channel kalau belum ada
+      for (const guild of client.guilds.cache.values()) {
+        const cfg = loadConfig(guild.id);
+        if (!cfg.statsChannel) {
+          try {
+            // Cari channel stats yang mungkin sudah ada namanya
+            let statsCh =
+              guild.channels.cache.find(c => c.name.includes("member-stats")) ||
+              guild.channels.cache.find(c => c.name.includes("statistik")) ||
+              guild.channels.cache.find(c => c.name.startsWith("📊"));
+
+            // Kalau tidak ada, buat baru
+            if (!statsCh) {
+              // Cari kategori "INFO" atau "SERVER" untuk taruh di sana
+              const kategori =
+                guild.channels.cache.find(c => c.type === 4 && c.name.toLowerCase().includes("info")) ||
+                guild.channels.cache.find(c => c.type === 4 && c.name.toLowerCase().includes("server")) ||
+                guild.channels.cache.find(c => c.type === 4);
+
+              statsCh = await guild.channels.create({
+                name: "📊・member-stats",
+                type: 0, // GuildText
+                parent: kategori?.id ?? null,
+                topic: "Statistik member server — update otomatis",
+                permissionOverwrites: [
+                  {
+                    id: guild.id,
+                    allow: ["ViewChannel"],
+                    deny: ["SendMessages"],
+                  },
+                ],
+              });
+              console.log(`📊 Auto-buat stats channel di ${guild.name}`);
+            }
+
+            cfg.statsChannel   = statsCh.id;
+            cfg.statsMessageId = null;
+            saveCfg(guild.id, cfg);
+            await updateStats(guild, cfg);
+          } catch (e) {
+            console.log(`⚠️ Gagal auto-buat stats channel di ${guild.name}: ${e.message}`);
+          }
+        }
+      }
+
+      // Update tiap 10 menit
       setInterval(async () => {
         for (const guild of client.guilds.cache.values()) {
           const cfg = loadConfig(guild.id);
-          if (cfg.statsChannel) await updateStats(guild, cfg);
+          if (cfg.statsChannel) await updateStats(guild, cfg).catch(() => {});
         }
       }, 10 * 60 * 1000);
-    } catch(e) { /* statschannel module disabled */ }
+    } catch(e) { console.error("statschannel error:", e.message); }
 
     // ── Motivasi Harian — cek setiap menit, kirim di jam yang dikonfigurasi ──
     const { kirimMotivasi } = require("../commands/admin/motivasi");
