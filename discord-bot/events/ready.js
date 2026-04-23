@@ -133,9 +133,13 @@ module.exports = {
               kategoriStats = await guild.channels.create({
                 name: "📊 STATISTIK",
                 type: 4, // GuildCategory
+                position: 0,
               });
               console.log(`📁 Auto-buat kategori STATISTIK di ${guild.name}`);
             }
+
+            // Selalu pastikan kategori di posisi paling atas
+            await kategoriStats.setPosition(0).catch(() => {});
 
             // Cari atau buat channel member-stats di dalam kategori itu
             let statsCh = guild.channels.cache.find(
