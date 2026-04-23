@@ -141,6 +141,15 @@ module.exports = {
             // Selalu pastikan kategori di posisi paling atas
             await kategoriStats.setPosition(0).catch(() => {});
 
+            // Hapus channel member-stats yang ada di luar kategori STATISTIK
+            const dupChannels = guild.channels.cache.filter(
+              c => c.name.includes("member-stats") && c.parentId !== kategoriStats.id
+            );
+            for (const ch of dupChannels.values()) {
+              await ch.delete("Cleanup: dipindah ke kategori STATISTIK").catch(() => {});
+              console.log(`🗑️ Hapus channel duplikat: ${ch.name}`);
+            }
+
             // Cari atau buat channel member-stats di dalam kategori itu
             let statsCh = guild.channels.cache.find(
               c => c.parentId === kategoriStats.id && c.name.includes("member-stats")
