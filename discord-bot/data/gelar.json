@@ -1,0 +1,67 @@
+{
+  "titles": {
+    "Benih": {
+      "emoji": "🌱",
+      "harga": 300,
+      "warna": 3066993,
+      "desc": "Awal perjalanan"
+    },
+    "Pengembara": {
+      "emoji": "🧭",
+      "harga": 800,
+      "warna": 3447003,
+      "desc": "Mulai menjelajah"
+    },
+    "Bintang": {
+      "emoji": "⭐",
+      "harga": 1500,
+      "warna": 15844367,
+      "desc": "Mulai bersinar"
+    },
+    "Permata": {
+      "emoji": "💎",
+      "harga": 3000,
+      "warna": 1752220,
+      "desc": "Langka dan bernilai"
+    },
+    "Pejuang": {
+      "emoji": "⚔️",
+      "harga": 5000,
+      "warna": 15158332,
+      "desc": "Tak pernah menyerah"
+    },
+    "Sultan": {
+      "emoji": "🤑",
+      "harga": 8000,
+      "warna": 15965202,
+      "desc": "Hartawan sejati"
+    },
+    "Raja": {
+      "emoji": "👑",
+      "harga": 12000,
+      "warna": 15105570,
+      "desc": "Penguasa server"
+    },
+    "Legenda": {
+      "emoji": "🔥",
+      "harga": 20000,
+      "warna": 10181046,
+      "desc": "Namamu abadi"
+    }
+  },
+  "guilds": {
+    "1495314785124749312": {
+      "titleRoles": {
+        "Benih": "1496838878563405895"
+      }
+    }
+  },
+  "users": {
+    "1351533559726346341": {
+      "owned": [
+        "Benih"
+      ],
+      "active": "Benih"
+    }
+  }
+}
