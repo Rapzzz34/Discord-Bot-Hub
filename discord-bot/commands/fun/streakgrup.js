@@ -10,31 +10,28 @@ module.exports = {
   data: new SlashCommandBuilder()
     .setName("streakgrup")
     .setDescription("🔥 Streak server bareng — minimal 2 orang kirim pesan tiap 24 jam!")
+    .setDefaultMemberPermissions(null)
     .addSubcommand(s => s
       .setName("set")
       .setDescription("Set channel yang dipantau untuk streak grup")
       .addChannelOption(o => o.setName("channel").setDescription("Channel yang dipantau").setRequired(true))
     )
     .addSubcommand(s => s.setName("status").setDescription("Lihat status streak server sekarang"))
-    .addSubcommand(s => s
-      .setName("reset")
-      .setDescription("Reset streak server (Admin)")
-      .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
-    ),
+    .addSubcommand(s => s.setName("reset").setDescription("Reset streak server (Admin)")),
 
   async execute(interaction) {
-    const sub   = interaction.options.getSubcommand();
-    const gid   = interaction.guild.id;
-    const gs    = loadGS();
+    const sub = interaction.options.getSubcommand();
+    const gid = interaction.guild.id;
+    const gs  = loadGS();
     if (!gs[gid]) gs[gid] = { channelId: null, streak: 0, lastReset: Date.now(), usersToday: [], active: false };
     const d = gs[gid];
 
     // ── SET ──────────────────────────────────────────────────────────────────
     if (sub === "set") {
       if (!interaction.member.permissions.has(PermissionFlagsBits.ManageGuild))
-        return interaction.reply({ content: "❌ Butuh izin Manage Server!", ephemeral: true });
+        return interaction.reply({ content: "❌ Butuh izin Manage Server!", flags: 64 });
 
-      const ch = interaction.options.getChannel("channel");
+      const ch     = interaction.options.getChannel("channel");
       d.channelId  = ch.id;
       d.streak     = 0;
       d.lastReset  = Date.now();
@@ -45,65 +42,61 @@ module.exports = {
 
       return interaction.reply({ embeds: [new EmbedBuilder()
         .setColor(0xff4500)
-        .setTitle("🔥 Streak Grup Diaktifkan!")
+        .setTitle("🔥 Streak Grup Aktif!")
         .setDescription(
-          `Channel dipantau: ${ch}\n\n` +
-          `**Aturan:**\n` +
-          `> 🔥 Minimal **2 orang berbeda** harus kirim pesan di ${ch} setiap **24 jam**\n` +
-          `> ⏰ Kalau tidak terpenuhi, streak **reset ke 0**\n` +
-          `> 📈 Makin panjang streak, makin keren!\n\n` +
-          `*Streak dimulai dari sekarang. Semangat!*`
+          `Channel: ${ch}\n\n` +
+          `**Cara kerja:**\n` +
+          `> Setiap 24 jam, minimal **2 orang** harus kirim pesan\n` +
+          `> 🔥1 = 1 orang sudah kirim\n` +
+          `> 🔥2 = 2 orang sudah kirim → streak aman!\n` +
+          `> Kalau tidak terpenuhi, streak **reset ke 0**\n\n` +
+          `*Cek kapanpun: \`/streakgrup status\`*`
         )
-        .setFooter({ text: "Cek progress: /streakgrup status" })
       ] });
     }
 
     // ── STATUS ───────────────────────────────────────────────────────────────
     if (sub === "status") {
       if (!d.channelId)
-        return interaction.reply({ content: "❌ Streak grup belum diset! Admin pakai `/streakgrup set #channel`", ephemeral: true });
+        return interaction.reply({ content: "❌ Streak grup belum diset! Admin pakai `/streakgrup set #channel`", flags: 64 });
 
-      const ch       = interaction.guild.channels.cache.get(d.channelId);
-      const streak   = d.streak || 0;
-      const sisaMs   = 24 * 60 * 60 * 1000 - (Date.now() - (d.lastReset || 0));
-      const sisaJam  = Math.max(0, Math.floor(sisaMs / 3600000));
-      const sisaMnt  = Math.max(0, Math.floor((sisaMs % 3600000) / 60000));
-      const sudah    = (d.usersToday || []).length;
-      const kurang   = Math.max(0, 2 - sudah);
+      const ch      = interaction.guild.channels.cache.get(d.channelId);
+      const streak  = d.streak || 0;
+      const sudah   = (d.usersToday || []).length;
+      const sisaMs  = Math.max(0, 24 * 60 * 60 * 1000 - (Date.now() - (d.lastReset || 0)));
+      const sisaJam = Math.floor(sisaMs / 3600000);
+      const sisaMnt = Math.floor((sisaMs % 3600000) / 60000);
 
-      // Tentukan tier api
-      const api = streak === 0 ? "💀" : streak < 3 ? "🔥" : streak < 7 ? "🔥🔥" : streak < 14 ? "🔥🔥🔥" : streak < 30 ? "⚡🔥⚡" : "🌋🔥🌋";
+      // Display 🔥 kayak TikTok
+      const fireDisplay = sudah === 0 ? "💀" : sudah === 1 ? "🔥1" : "🔥2";
+      const statusText  = sudah >= 2
+        ? "✅ **Aman!** Streak terjaga hari ini"
+        : sudah === 1
+        ? "⚠️ **Butuh 1 orang lagi!**"
+        : "❌ **Belum ada yang aktif hari ini!**";
 
-      // Progress bar ke milestone berikutnya
-      const milestones = [3, 7, 14, 30, 60, 100];
-      const nextMile   = milestones.find(m => m > streak) || 100;
-      const prevMile   = milestones.filter(m => m <= streak).pop() || 0;
-      const pct        = Math.min(((streak - prevMile) / (nextMile - prevMile)) * 10, 10);
-      const bar        = "🟥".repeat(Math.round(pct)) + "⬛".repeat(10 - Math.round(pct));
-
-      // Milestone label
-      const milestone = streak >= 100 ? "🏆 LEGENDA!" : streak >= 60 ? "💎 Diamond" : streak >= 30 ? "👑 Gold" : streak >= 14 ? "🥈 Silver" : streak >= 7 ? "🥉 Bronze" : streak >= 3 ? "📈 Pemula" : "🆕 Baru mulai";
+      // Milestone berikutnya
+      const milestones  = [3, 7, 14, 30, 60, 100];
+      const nextMile    = milestones.find(m => m > streak) ?? 100;
+      const prevMile    = [...milestones].reverse().find(m => m <= streak) ?? 0;
+      const progress    = nextMile === prevMile ? 10 : Math.round(((streak - prevMile) / (nextMile - prevMile)) * 10);
+      const bar         = "🔥".repeat(Math.min(progress, 10)) + "⬛".repeat(Math.max(0, 10 - progress));
 
       const embed = new EmbedBuilder()
-        .setColor(streak === 0 ? 0x555555 : streak >= 30 ? 0xff6b00 : 0xff4500)
-        .setTitle(`${api}  STREAK SERVER  ${api}`)
+        .setColor(sudah >= 2 ? 0xff4500 : sudah === 1 ? 0xfee75c : 0x555555)
+        .setTitle(`${fireDisplay}  Streak Server`)
         .setDescription(
-          `# 🔥 ${streak} Hari\n` +
-          `${milestone}\n\n` +
-          `**Progress ke ${nextMile} hari:**\n${bar} ${streak}/${nextMile}\n\n` +
-          `📍 Channel: ${ch || "channel dihapus"}\n` +
-          `👥 Sudah kirim hari ini: **${sudah}/2** orang${sudah >= 2 ? " ✅" : ` (butuh ${kurang} lagi!)`}\n` +
-          `⏳ Sisa waktu: **${sisaJam} jam ${sisaMnt} menit**`
+          `# 🔥 ${streak} Hari\n\n` +
+          `${statusText}\n\n` +
+          `**Hari ini:** ${fireDisplay} (${sudah}/2 orang)\n` +
+          `**Sisa waktu:** ${sisaJam} jam ${sisaMnt} menit\n\n` +
+          `**Menuju ${nextMile} hari:**\n${bar}\n${streak} / ${nextMile}`
         )
         .addFields(
-          { name: "🏅 Milestone", value:
-            `🔥 3 hari\n🔥🔥 7 hari\n🔥🔥🔥 14 hari\n👑 30 hari\n💎 60 hari\n🌋 100 hari`,
-            inline: true },
-          { name: "👥 Kirim hari ini", value:
-            (d.usersToday || []).slice(0, 10).map(uid => `<@${uid}>`).join("\n") || "Belum ada",
-            inline: true },
+          { name: "📍 Channel dipantau", value: ch ? `${ch}` : "channel dihapus", inline: true },
+          { name: "👥 Yang sudah aktif", value: (d.usersToday || []).slice(0, 5).map(id => `<@${id}>`).join("\n") || "Belum ada", inline: true },
         )
-        .setFooter({ text: streak > 0 ? "Jangan sampai putus! 💪" : "Yuk mulai streak baru!" })
+        .setFooter({ text: streak > 0 ? "Jangan putus! 💪" : "Yuk mulai streak!" })
         .setTimestamp();
 
       return interaction.reply({ embeds: [embed] });
@@ -111,6 +104,9 @@ module.exports = {
 
     // ── RESET ────────────────────────────────────────────────────────────────
     if (sub === "reset") {
+      if (!interaction.member.permissions.has(PermissionFlagsBits.ManageGuild))
+        return interaction.reply({ content: "❌ Butuh izin Manage Server!", flags: 64 });
+
       d.streak     = 0;
       d.usersToday = [];
       d.lastReset  = Date.now();
@@ -119,7 +115,7 @@ module.exports = {
       return interaction.reply({ embeds: [new EmbedBuilder()
         .setColor(0xed4245)
         .setTitle("💔 Streak Direset!")
-        .setDescription("Streak server kembali ke 0. Mulai dari awal lagi!")
+        .setDescription("Streak server kembali ke 0.")
       ] });
     }
   },
