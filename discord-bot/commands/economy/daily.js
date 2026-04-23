@@ -24,7 +24,7 @@ module.exports = {
           new EmbedBuilder()
             .setColor(0xed4245)
             .setTitle("⏳ Sudah Klaim!")
-            .setDescription(`Kamu sudah klaim hari ini!\n\nCoba lagi dalam **${jam} jam ${mnt} menit}**.\n\n🔥 Streak saat ini: **${user.streak||1} hari**`)
+            .setDescription(`Kamu sudah klaim hari ini!\n\nCoba lagi dalam **${jam} jam ${mnt} menit**.\n\n🔥 Streak saat ini: **${user.streak||1} hari**`)
         ],
         ephemeral: true,
       });
