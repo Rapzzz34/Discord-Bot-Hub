@@ -50,14 +50,14 @@
         "claimed": false
       }
     },
-    "lastDailyReset": 1776654362750,
+    "lastDailyReset": 1776939364384,
     "lastWeeklyReset": 1776654362750
   },
   "1495041161583132676": {
     "daily": {
       "chat10": {
-        "progress": 10,
-        "done": true,
+        "progress": 3,
+        "done": false,
         "claimed": false
       }
     },
@@ -68,7 +68,7 @@
         "claimed": false
       }
     },
-    "lastDailyReset": 1776832148795,
+    "lastDailyReset": 1776943878625,
     "lastWeeklyReset": 1776670401188
   }
 }
