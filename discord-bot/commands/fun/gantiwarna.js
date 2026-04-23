@@ -1,70 +1,95 @@
-const { SlashCommandBuilder, EmbedBuilder, PermissionFlagsBits } = require("discord.js");
+const { SlashCommandBuilder, EmbedBuilder } = require("discord.js");
 const fs = require("fs"), path = require("path");
-const EDATA = path.join(__dirname,"../../data/economy.json");
-const WARNA_ROLE=[
-  {nama:"🔴 Merah",hex:"#FF4444",harga:200},
-  {nama:"🔵 Biru",hex:"#4466FF",harga:200},
-  {nama:"🟢 Hijau",hex:"#44FF66",harga:200},
-  {nama:"🟡 Kuning",hex:"#FFDD44",harga:200},
-  {nama:"🟣 Ungu",hex:"#AA44FF",harga:250},
-  {nama:"🩷 Pink",hex:"#FF69B4",harga:250},
-  {nama:"🩵 Biru Muda",hex:"#44DDFF",harga:250},
-  {nama:"🟠 Oranye",hex:"#FF8844",harga:250},
-  {nama:"⚫ Hitam Elegan",hex:"#2C2F33",harga:300},
-  {nama:"⚪ Putih Bersih",hex:"#FFFFFF",harga:300},
-  {nama:"✨ Emas",hex:"#FFD700",harga:500},
-  {nama:"💎 Diamond Blue",hex:"#00BFFF",harga:500},
+const EDATA = path.join(__dirname, "../../data/economy.json");
+
+const WARNA_ROLE = [
+  { nama:"🔴 Merah",        hex:"#FF4444", harga:200 },
+  { nama:"🔵 Biru",         hex:"#4466FF", harga:200 },
+  { nama:"🟢 Hijau",        hex:"#44FF66", harga:200 },
+  { nama:"🟡 Kuning",       hex:"#FFDD44", harga:200 },
+  { nama:"🟣 Ungu",         hex:"#AA44FF", harga:250 },
+  { nama:"🩷 Pink",         hex:"#FF69B4", harga:250 },
+  { nama:"🩵 Biru Muda",    hex:"#44DDFF", harga:250 },
+  { nama:"🟠 Oranye",       hex:"#FF8844", harga:250 },
+  { nama:"⚫ Hitam Elegan", hex:"#2C2F33", harga:300 },
+  { nama:"⚪ Putih Bersih", hex:"#FFFFFF", harga:300 },
+  { nama:"✨ Emas",         hex:"#FFD700", harga:500 },
+  { nama:"💎 Diamond Blue", hex:"#00BFFF", harga:500 },
 ];
-module.exports={
-  data:new SlashCommandBuilder().setName("gantiwarna").setDescription("🎨 Ganti warna nama kamu di server (beli dengan koin)!")
-    .addSubcommand(s=>s.setName("lihat").setDescription("Lihat daftar warna yang tersedia"))
-    .addSubcommand(s=>s.setName("beli").setDescription("Beli warna nama")
-      .addIntegerOption(o=>o.setName("nomor").setDescription("Nomor warna dari daftar").setRequired(true).setMinValue(1).setMaxValue(12)))
-    .addSubcommand(s=>s.setName("reset").setDescription("Reset warna nama ke default (gratis)")),
-  async execute(interaction){
-    const sub=interaction.options.getSubcommand();
-    const uid=interaction.user.id;
-    if(sub==="lihat"){
-      const desc=WARNA_ROLE.map((w,i)=>`**${i+1}.** ${w.nama} — **${w.harga} koin**`).join("\n");
-      return interaction.reply({embeds:[new EmbedBuilder().setColor(0xe91e63).setTitle("🎨 Daftar Warna Nama").setDescription(desc).setFooter({text:"Gunakan /gantiwarna beli nomor:X untuk membeli!"})]});
+
+module.exports = {
+  data: new SlashCommandBuilder()
+    .setName("gantiwarna")
+    .setDescription("🎨 Ganti warna nama kamu — pilih langsung dari daftar!")
+    .addStringOption(o => o
+      .setName("warna")
+      .setDescription("Pilih warna yang kamu mau")
+      .setRequired(false)
+      .addChoices(
+        ...WARNA_ROLE.map(w => ({ name: `${w.nama} — ${w.harga} koin`, value: w.hex })),
+        { name: "❌ Reset ke default (gratis)", value: "reset" }
+      )
+    ),
+
+  async execute(interaction) {
+    const uid    = interaction.user.id;
+    const pilihan = interaction.options.getString("warna");
+
+    // Kalau tidak pilih apa-apa → tampilkan daftar warna
+    if (!pilihan) {
+      const desc = WARNA_ROLE.map(w => `${w.nama} — **${w.harga} koin**`).join("\n");
+      return interaction.reply({ embeds: [new EmbedBuilder()
+        .setColor(0xe91e63)
+        .setTitle("🎨 Daftar Warna Nama")
+        .setDescription(desc + "\n\n*Pakai `/gantiwarna warna:[pilih dari list]` untuk langsung ganti!*")
+      ] });
     }
-    if(sub==="beli"){
-      const no=interaction.options.getInteger("nomor")-1;
-      const pilihan=WARNA_ROLE[no];
-      if(!pilihan) return interaction.reply({content:"❌ Nomor tidak valid!",ephemeral:true});
-      let econ={};try{econ=JSON.parse(fs.readFileSync(EDATA,"utf8"));}catch{}
-      if(!econ[uid])econ[uid]={coins:0};
-      if((econ[uid].coins||0)<pilihan.harga) return interaction.reply({content:`❌ Butuh **${pilihan.harga} koin**! Kamu punya ${econ[uid].coins||0}.`,ephemeral:true});
-      try{
-        const member = await interaction.guild.members.fetch(uid);
 
-        // Cari/buat role warna baru
-        let role = interaction.guild.roles.cache.find(r => r.name === `Warna:${pilihan.hex}`);
-        if (!role) {
-          role = await interaction.guild.roles.create({ name:`Warna:${pilihan.hex}`, color:pilihan.hex, reason:"Warna nama member" });
-        }
-
-        // Ganti semua role warna sekaligus (atomik — tidak ada celah warna lama masih aktif)
-        const rolesKecualiWarnaLama = member.roles.cache.filter(r => !r.name.startsWith("Warna:"));
-        await member.roles.set([...rolesKecualiWarnaLama.keys(), role.id]);
-
-        econ[uid].coins -= pilihan.harga;
-        fs.writeFileSync(EDATA, JSON.stringify(econ, null, 2));
-
-        return interaction.reply({ embeds:[new EmbedBuilder()
-          .setColor(parseInt(pilihan.hex.replace("#",""), 16))
-          .setTitle("✅ Warna Nama Diubah!")
-          .setDescription(`Nama kamu sekarang berwarna **${pilihan.nama}**!\n\n💸 -${pilihan.harga} koin | Saldo: ${econ[uid].coins.toLocaleString()}`)
-        ], flags: 64 });
-      } catch(e) { return interaction.reply({ content:`❌ Bot tidak punya permission untuk kelola role! (${e.message})`, flags: 64 }); }
+    // ── RESET ────────────────────────────────────────────────────────────────
+    if (pilihan === "reset") {
+      try {
+        const member   = await interaction.guild.members.fetch(uid);
+        const oldRoles = member.roles.cache.filter(r => r.name.startsWith("Warna:"));
+        const sisanya  = member.roles.cache.filter(r => !r.name.startsWith("Warna:"));
+        await member.roles.set([...sisanya.keys()]);
+        return interaction.reply({ content: "✅ Warna nama direset ke default!", flags: 64 });
+      } catch {
+        return interaction.reply({ content: "❌ Gagal reset warna.", flags: 64 });
+      }
     }
-    if(sub==="reset"){
-      try{
-        const member=await interaction.guild.members.fetch(uid);
-        const oldRoles=member.roles.cache.filter(r=>r.name.startsWith("Warna:"));
-        for(const[,r]of oldRoles)await member.roles.remove(r).catch(()=>{});
-        return interaction.reply({content:"✅ Warna nama direset ke default!",ephemeral:true});
-      }catch{return interaction.reply({content:"❌ Gagal reset warna.",ephemeral:true});}
+
+    // ── BELI / GANTI WARNA ────────────────────────────────────────────────────
+    const warna = WARNA_ROLE.find(w => w.hex === pilihan);
+    if (!warna) return interaction.reply({ content: "❌ Warna tidak valid!", flags: 64 });
+
+    let econ = {}; try { econ = JSON.parse(fs.readFileSync(EDATA, "utf8")); } catch {}
+    if (!econ[uid]) econ[uid] = { coins: 0 };
+
+    if ((econ[uid].coins || 0) < warna.harga)
+      return interaction.reply({ content: `❌ Butuh **${warna.harga} koin**! Kamu punya **${econ[uid].coins || 0}** koin.`, flags: 64 });
+
+    try {
+      const member = await interaction.guild.members.fetch(uid);
+
+      // Cari / buat role warna
+      let role = interaction.guild.roles.cache.find(r => r.name === `Warna:${warna.hex}`);
+      if (!role) role = await interaction.guild.roles.create({ name: `Warna:${warna.hex}`, color: warna.hex, reason: "Warna nama member" });
+
+      // Ganti atomik — hapus semua warna lama, tambah yang baru sekaligus
+      const rolesLain = member.roles.cache.filter(r => !r.name.startsWith("Warna:"));
+      await member.roles.set([...rolesLain.keys(), role.id]);
+
+      econ[uid].coins -= warna.harga;
+      fs.writeFileSync(EDATA, JSON.stringify(econ, null, 2));
+
+      return interaction.reply({ embeds: [new EmbedBuilder()
+        .setColor(parseInt(warna.hex.replace("#", ""), 16))
+        .setTitle("✅ Warna Nama Diubah!")
+        .setDescription(`Nama kamu sekarang berwarna **${warna.nama}**!\n\n💸 -${warna.harga} koin | Saldo: **${econ[uid].coins.toLocaleString()} koin**`)
+      ], flags: 64 });
+
+    } catch (e) {
+      return interaction.reply({ content: `❌ Bot tidak punya permission kelola role! (${e.message})`, flags: 64 });
     }
-  }
+  },
 };
