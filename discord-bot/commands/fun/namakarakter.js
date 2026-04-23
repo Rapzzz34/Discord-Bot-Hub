@@ -12,7 +12,7 @@ module.exports={
     const ai=new OpenAI({baseURL:process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,apiKey:process.env.AI_INTEGRATIONS_OPENAI_API_KEY});
     const genreMap={rpg:"RPG Fantasy medieval",anime:"anime sekolah Jepang",scifi:"Sci-Fi futuristik",isekai:"Isekai (dunia lain)"};
     try {
-      const res=await ai.chat.completions.create({model:"openai/gpt-4o-mini",messages:[
+      const res=await ai.chat.completions.create({model:"gpt-4o-mini",messages:[
         {role:"system",content:"Kamu kreator karakter kreatif yang bisa bikin karakter seru berdasarkan kepribadian seseorang."},
         {role:"user",content:`Kepribadian: ${kepribadian}\nGenre: ${genreMap[genre]}\n\nBuat 3 opsi nama karakter unik beserta: nama lengkap, kelas/job, senjata andalan, dan kemampuan spesial! Bahasa Indonesia yang fun!`}
       ],max_tokens:400});

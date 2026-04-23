@@ -8,7 +8,7 @@ module.exports={
     const bahan=interaction.options.getString("bahan");
     const ai=new OpenAI({baseURL:process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,apiKey:process.env.AI_INTEGRATIONS_OPENAI_API_KEY});
     try {
-      const res=await ai.chat.completions.create({model:"openai/gpt-4o-mini",messages:[
+      const res=await ai.chat.completions.create({model:"gpt-4o-mini",messages:[
         {role:"system",content:"Kamu chef kreatif yang bisa bikin resep dari bahan seadanya. Jawab dalam bahasa Indonesia yang mudah dipahami."},
         {role:"user",content:`Bahan yang ada: ${bahan}\n\nSarankan 1-2 resep masakan yang bisa dibuat dari bahan ini! Sertakan bahan tambahan minimal yang mungkin dibutuhkan, langkah memasak singkat, dan tips!`}
       ],max_tokens:500});

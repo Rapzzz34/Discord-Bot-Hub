@@ -13,7 +13,7 @@ module.exports={
     const ai=new OpenAI({baseURL:process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,apiKey:process.env.AI_INTEGRATIONS_OPENAI_API_KEY});
     const gayaMap={romantis:"romantis dan tulus dari hati",lucu:"lucu dan menggemaskan dengan plesetan",lebay:"sangat lebay dan mendramatisir",puitis:"sangat puitis dengan majas dan metafora"};
     try {
-      const res=await ai.chat.completions.create({model:"openai/gpt-4o-mini",messages:[
+      const res=await ai.chat.completions.create({model:"gpt-4o-mini",messages:[
         {role:"system",content:"Kamu penulis surat cinta kreatif dalam bahasa Indonesia. Buat surat yang sesuai gaya dan menyentuh hati."},
         {role:"user",content:`Tulis surat cinta ${gayaMap[gaya]} untuk seseorang bernama **${target.username}** dari **${interaction.user.username}**. Surat tidak terlalu panjang, tapi berkesan!`}
       ],max_tokens:400});

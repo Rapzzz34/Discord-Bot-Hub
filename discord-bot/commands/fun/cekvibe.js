@@ -10,7 +10,7 @@ module.exports={
     const msgList=userMessages.map(m=>`"${m.content}"`).join("\n");
     const ai=new OpenAI({baseURL:process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,apiKey:process.env.AI_INTEGRATIONS_OPENAI_API_KEY});
     try {
-      const res=await ai.chat.completions.create({model:"openai/gpt-4o-mini",messages:[
+      const res=await ai.chat.completions.create({model:"gpt-4o-mini",messages:[
         {role:"system",content:"Kamu analis vibe yang lucu dan jeli. Analisa gaya bicara seseorang dari pesan mereka dan berikan kesimpulan vibe yang fun, kreatif, dan relatable. Gunakan bahasa gaul Indonesia."},
         {role:"user",content:`Ini pesan-pesan dari ${interaction.user.username}:\n${msgList}\n\nAnalisa vibemu! Sertakan: Vibe utama, Kepribadian yang keliatan, Rating kerennya 1-10, dan satu saran lucu!`}
       ],max_tokens:300});

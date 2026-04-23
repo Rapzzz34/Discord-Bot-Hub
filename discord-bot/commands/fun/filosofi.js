@@ -6,7 +6,7 @@ module.exports={
     await interaction.deferReply();
     const ai=new OpenAI({baseURL:process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,apiKey:process.env.AI_INTEGRATIONS_OPENAI_API_KEY});
     try {
-      const res=await ai.chat.completions.create({model:"openai/gpt-4o-mini",messages:[
+      const res=await ai.chat.completions.create({model:"gpt-4o-mini",messages:[
         {role:"system",content:"Kamu penerjemah filosofi yang asyik. Berikan kutipan filsuf terkenal (dalam bahasa aslinya dan terjemahan), lalu jelaskan maknanya dalam bahasa Indonesia gaul yang relatable buat anak muda."},
         {role:"user",content:"Kasih satu kutipan filosofi yang menarik dan relevan buat anak muda zaman sekarang. Format: Kutipan → Siapa → Terjemahan → Penjelasan gaul (2-3 kalimat)"}
       ],max_tokens:350});

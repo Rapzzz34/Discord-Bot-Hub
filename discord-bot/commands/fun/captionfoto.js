@@ -12,7 +12,7 @@ module.exports={
     const ai=new OpenAI({baseURL:process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,apiKey:process.env.AI_INTEGRATIONS_OPENAI_API_KEY});
     const vibeMap={aesthetic:"estetis, indah, dan cocok untuk Instagram/sosmed",funny:"lucu dan bikin ketawa, pake bahasa gaul Indonesia",motivasi:"motivasi dan inspiratif, membangkitkan semangat",galau:"sedikit galau tapi puitis, cocok buat caption melankolis"};
     try {
-      const res=await ai.chat.completions.create({model:"openai/gpt-4o-mini",messages:[
+      const res=await ai.chat.completions.create({model:"gpt-4o-mini",messages:[
         {role:"system",content:"Kamu ahli bikin caption foto untuk sosmed Indonesia. Buat caption yang menarik, relevan, dan sesuai vibe. Sertakan 3-5 hashtag."},
         {role:"user",content:`Foto: "${desc}"\nVibe: ${vibeMap[vibe]}\n\nBuatkan 3 variasi caption!`}
       ],max_tokens:400});

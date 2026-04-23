@@ -19,7 +19,7 @@ module.exports={
     const ai=new OpenAI({baseURL:process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,apiKey:process.env.AI_INTEGRATIONS_OPENAI_API_KEY});
     const tanggal=new Date().toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
     try {
-      const res=await ai.chat.completions.create({model:"openai/gpt-4o-mini",messages:[
+      const res=await ai.chat.completions.create({model:"gpt-4o-mini",messages:[
         {role:"system",content:"Kamu astrolog seru yang bikin ramalan zodiak harian dalam bahasa Indonesia gaul. Ramalan harus spesifik, fun, dan relatable. Jangan terlalu serius."},
         {role:"user",content:`Buat ramalan zodiak untuk **${tanda}** hari ${tanggal}. Meliputi: ❤️ Cinta, 💼 Karir/Sekolah, 💰 Finansial, 🍀 Keberuntungan hari ini. Sertakan angka keberuntungan dan warna keberuntungan!`}
       ],max_tokens:400});

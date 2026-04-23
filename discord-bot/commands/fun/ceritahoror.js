@@ -10,7 +10,7 @@ module.exports={
     const nama=interaction.options.getString("nama")||interaction.user.username;
     const ai=new OpenAI({baseURL:process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,apiKey:process.env.AI_INTEGRATIONS_OPENAI_API_KEY});
     try {
-      const res=await ai.chat.completions.create({model:"openai/gpt-4o-mini",messages:[
+      const res=await ai.chat.completions.create({model:"gpt-4o-mini",messages:[
         {role:"system",content:"Kamu penulis cerita horor Indonesia yang ahli. Buat cerita yang menegangkan, atmosferik, dan berakhir dengan twist yang mengejutkan. Gunakan elemen budaya Indonesia (pocong, kuntilanak, dll) jika relevan."},
         {role:"user",content:`Buat cerita horor pendek (3-4 paragraf) dengan:\n- Lokasi: ${lokasi}\n- Karakter utama: ${nama}\n- Harus ada twist di akhir!\nGunakan bahasa Indonesia yang hidup dan menegangkan!`}
       ],max_tokens:500});

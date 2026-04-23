@@ -10,7 +10,7 @@ module.exports={
     const posisi=interaction.options.getString("posisi");
     const ai=new OpenAI({baseURL:process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,apiKey:process.env.AI_INTEGRATIONS_OPENAI_API_KEY});
     try {
-      const res=await ai.chat.completions.create({model:"openai/gpt-4o-mini",messages:[
+      const res=await ai.chat.completions.create({model:"gpt-4o-mini",messages:[
         {role:"system",content:"Kamu debater ulung yang cerdas dan argumentatif. Berdebat dalam bahasa Indonesia yang lugas tapi tetap seru."},
         {role:"user",content:`Topik: "${topik}"\n${interaction.user.username} berpendapat: "${posisi}"\n\nBerikan 2-3 argumen balasan yang kuat dari sudut pandang berbeda! Jangan terlalu panjang, langsung to the point.`}
       ],max_tokens:350});
