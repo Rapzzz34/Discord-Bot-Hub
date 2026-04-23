@@ -17,12 +17,43 @@ module.exports = {
       .addStringOption(o => o.setName("kata").setDescription("Kata yang mau dihapus dari filter").setRequired(true))
     )
     .addSubcommand(s => s.setName("lihat").setDescription("Lihat semua kata yang sedang difilter"))
-    .addSubcommand(s => s.setName("reset").setDescription("Hapus semua kata filter sekaligus")),
+    .addSubcommand(s => s.setName("reset").setDescription("Hapus semua kata filter sekaligus"))
+    .addSubcommand(s => s
+      .setName("toggle")
+      .setDescription("Aktifkan atau matikan filter kata (daftar kata tetap tersimpan)")
+      .addStringOption(o => o.setName("status").setDescription("Mau diaktifkan atau dimatikan?").setRequired(true)
+        .addChoices(
+          { name: "✅ Aktifkan", value: "on"  },
+          { name: "❌ Matikan",  value: "off" },
+        ))
+    ),
 
   async execute(interaction) {
     const sub = interaction.options.getSubcommand();
     const cfg = loadConfig(interaction.guild.id);
-    if (!cfg.filterKata) cfg.filterKata = [];
+    if (!cfg.filterKata)      cfg.filterKata      = [];
+    if (cfg.filterKataAktif === undefined) cfg.filterKataAktif = true;
+
+    // ── TOGGLE ───────────────────────────────────────────────────
+    if (sub === "toggle") {
+      const status = interaction.options.getString("status");
+      cfg.filterKataAktif = (status === "on");
+      saveConfig(interaction.guild.id, cfg);
+
+      if (status === "on") {
+        return interaction.reply({ embeds: [new EmbedBuilder()
+          .setColor(0x57f287)
+          .setTitle("✅ Filter Kata Diaktifkan!")
+          .setDescription(`Filter kata sekarang **aktif**.\n\n${cfg.filterKata.length ? `**${cfg.filterKata.length} kata** sedang difilter.` : "Belum ada kata di daftar — tambah dengan `/filterkata tambah`."}`)
+        ], flags: 64 });
+      } else {
+        return interaction.reply({ embeds: [new EmbedBuilder()
+          .setColor(0xed4245)
+          .setTitle("❌ Filter Kata Dimatikan")
+          .setDescription(`Filter kata sekarang **nonaktif**.\n\nDaftar **${cfg.filterKata.length} kata** tetap tersimpan, tinggal aktifkan lagi kapanpun.`)
+        ], flags: 64 });
+      }
+    }
 
     // ── TAMBAH ───────────────────────────────────────────────────
     if (sub === "tambah") {
@@ -32,10 +63,12 @@ module.exports = {
 
       cfg.filterKata.push(kata);
       saveConfig(interaction.guild.id, cfg);
+
+      const aktifInfo = cfg.filterKataAktif ? "" : "\n\n⚠️ Filter sedang **nonaktif** — aktifkan dulu dengan `/filterkata toggle aktifkan`.";
       return interaction.reply({ embeds: [new EmbedBuilder()
         .setColor(0x57f287)
         .setTitle("✅ Kata Ditambahkan!")
-        .setDescription(`Kata **"${kata}"** sekarang masuk filter.\n\nSetiap pesan yang mengandung kata ini akan **langsung otomatis dihapus**.\n\nTotal filter: **${cfg.filterKata.length} kata**`)
+        .setDescription(`Kata **"${kata}"** sekarang masuk filter.\n\nSetiap pesan yang mengandung kata ini akan **langsung otomatis dihapus**.\n\nTotal filter: **${cfg.filterKata.length} kata**${aktifInfo}`)
       ], flags: 64 });
     }
 
@@ -60,11 +93,12 @@ module.exports = {
       if (!cfg.filterKata.length)
         return interaction.reply({ content: "📭 Belum ada kata yang difilter.", flags: 64 });
 
+      const statusLabel = cfg.filterKataAktif ? "🟢 Aktif" : "🔴 Nonaktif";
       return interaction.reply({ embeds: [new EmbedBuilder()
-        .setColor(0x5865f2)
-        .setTitle(`🚫 Kata Filter Server (${cfg.filterKata.length})`)
+        .setColor(cfg.filterKataAktif ? 0x5865f2 : 0x99aab5)
+        .setTitle(`🚫 Kata Filter Server (${cfg.filterKata.length}) — ${statusLabel}`)
         .setDescription(cfg.filterKata.map((k, i) => `**${i+1}.** \`${k}\``).join("\n"))
-        .setFooter({ text: "Pesan yang mengandung kata ini akan otomatis dihapus" })
+        .setFooter({ text: "Pesan yang mengandung kata ini akan otomatis dihapus (jika filter aktif)" })
       ], flags: 64 });
     }
 

@@ -46,8 +46,9 @@ module.exports = {
     }
 
     // ── Filter Kata: hapus pesan yang mengandung kata terlarang ──────────────
-    const filterKata = config.filterKata || [];
-    if (filterKata.length > 0) {
+    const filterKata      = config.filterKata || [];
+    const filterKataAktif = config.filterKataAktif !== false;
+    if (filterKataAktif && filterKata.length > 0) {
       const isiPesan = message.content.toLowerCase();
       const ketemu   = filterKata.find(k => isiPesan.includes(k));
       if (ketemu) {
