@@ -62,6 +62,11 @@ module.exports = {
     // ── backup ───────────────────────────────────────────────────
     .addSubcommand(s => s.setName("backup").setDescription("💾 Export semua pengaturan bot ke file JSON"))
 
+    // ── boosttracker ─────────────────────────────────────────────
+    .addSubcommand(s => s.setName("boosttracker").setDescription("🚀 Set notifikasi & bonus koin saat ada yang boost server")
+      .addChannelOption(o => o.setName("channel").setDescription("Channel notif boost (kosong = nonaktifkan)").addChannelTypes(ChannelType.GuildText))
+      .addIntegerOption(o => o.setName("bonus_koin").setDescription("Bonus koin untuk booster (default: 500, 0 = tanpa bonus)").setMinValue(0).setMaxValue(10000)))
+
     // ── logvoice ─────────────────────────────────────────────────
     .addSubcommand(s => s.setName("logvoice").setDescription("🔊 Set channel log aktivitas voice (join/leave/pindah)")
       .addChannelOption(o => o.setName("channel").setDescription("Channel log voice (kosong = nonaktifkan)").addChannelTypes(ChannelType.GuildText)))
@@ -238,6 +243,36 @@ module.exports = {
       const buf    = Buffer.from(JSON.stringify(backup, null, 2), "utf8");
       const attach = new AttachmentBuilder(buf, { name: `rapp_backup_${interaction.guild.id}_${Date.now()}.json` });
       return interaction.reply({ content: "✅ Backup config berhasil!", files: [attach], ephemeral: true });
+    }
+
+    // ── BOOSTTRACKER ──────────────────────────────────────────────
+    if (sub === "boosttracker") {
+      const ch        = interaction.options.getChannel("channel");
+      const bonusKoin = interaction.options.getInteger("bonus_koin");
+
+      if (!ch) {
+        delete cfg.boostChannelId;
+        saveConfig(interaction.guild.id, cfg);
+        return interaction.reply({ content: "✅ Boost tracker dinonaktifkan.", flags: 64 });
+      }
+
+      cfg.boostChannelId  = ch.id;
+      if (bonusKoin !== null) cfg.boostBonusKoin = bonusKoin;
+      else if (cfg.boostBonusKoin === undefined) cfg.boostBonusKoin = 500;
+      saveConfig(interaction.guild.id, cfg);
+
+      return interaction.reply({ embeds: [new EmbedBuilder()
+        .setColor(0xf47fff)
+        .setTitle("🚀 Boost Tracker Aktif!")
+        .setDescription(
+          `Notifikasi boost akan dikirim ke ${ch}.\n\n` +
+          `🎁 **Bonus koin booster:** ${cfg.boostBonusKoin} koin\n\n` +
+          `Bot akan otomatis:\n` +
+          `> 💜 Umumkan siapa yang boost\n` +
+          `> 💰 Kasih bonus koin ke booster\n` +
+          `> 💔 Notif kalau ada yang berhenti boost`
+        )
+      ], flags: 64 });
     }
 
     // ── LOGVOICE ──────────────────────────────────────────────────
