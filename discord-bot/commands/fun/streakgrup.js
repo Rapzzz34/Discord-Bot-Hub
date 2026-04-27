@@ -6,12 +6,12 @@ const GSPATH = path.join(__dirname, "../../data/groupstreak.json");
 function loadGS() { try { return JSON.parse(fs.readFileSync(GSPATH, "utf8")); } catch { return {}; } }
 function saveGS(d) { fs.writeFileSync(GSPATH, JSON.stringify(d, null, 2)); }
 
-// Update nama channel: 💀 / 🔥1 / 🔥2 di depan nama asli
+// Update nama channel: 🩶 (abu/mati) / 🔥1 / 🔥2 (oren/aktif) di depan nama asli
 async function updateChannelName(channel, gd) {
   if (!channel) return;
   const sudah  = (gd.usersToday || []).length;
   const base   = gd.originalName || "general";
-  const prefix = sudah === 0 ? "💀" : sudah === 1 ? "🔥1" : "🔥2";
+  const prefix = sudah === 0 ? "🩶" : sudah === 1 ? "🔥1" : "🔥2";
   const newName = `${prefix}・${base}`;
   if (channel.name !== newName) await channel.setName(newName).catch(() => {});
 }
@@ -67,9 +67,10 @@ module.exports = {
           `Channel dipantau: ${ch}\n\n` +
           `**Cara kerja:**\n` +
           `> Nama channel otomatis berubah:\n` +
-          `> 💀・channel = belum ada yang kirim\n` +
-          `> 🔥1・channel = 1 orang sudah kirim\n` +
+          `> 🩶・channel = belum ada yang kirim (abu-abu)\n` +
+          `> 🔥1・channel = 1 orang sudah kirim (oranye)\n` +
           `> 🔥2・channel = 2 orang sudah kirim → streak aman!\n\n` +
+          `> ⏰ Reset otomatis tiap malam jam **23:00**\n\n` +
           `*Cek detail: \`/streakgrup status\`*`
         )
       ] });
@@ -83,11 +84,12 @@ module.exports = {
       const ch      = interaction.guild.channels.cache.get(d.channelId);
       const streak  = d.streak || 0;
       const sudah   = (d.usersToday || []).length;
-      const sisaMs  = Math.max(0, 24 * 60 * 60 * 1000 - (Date.now() - (d.lastReset || 0)));
+      const now23   = new Date(); now23.setHours(23, 0, 0, 0);
+      const sisaMs  = Math.max(0, now23.getTime() - Date.now());
       const sisaJam = Math.floor(sisaMs / 3600000);
       const sisaMnt = Math.floor((sisaMs % 3600000) / 60000);
 
-      const fireDisplay = sudah === 0 ? "💀" : sudah === 1 ? "🔥1" : "🔥2";
+      const fireDisplay = sudah === 0 ? "🩶" : sudah === 1 ? "🔥1" : "🔥2";
       const statusText  = sudah >= 2
         ? "✅ **Aman!** Streak terjaga hari ini"
         : sudah === 1 ? "⚠️ **Butuh 1 orang lagi!**"

@@ -342,24 +342,32 @@ module.exports = {
       } catch(e) { console.error("Pajak error:", e.message); }
     }, PAJAK_INTERVAL);
 
-    // ── Streak Grup — cek setiap menit, reset/naik tiap 24 jam ───────────────
+    // ── Streak Grup — cek setiap menit, reset tepat jam 23:00 ───────────────
     const GSPATH = path.join(__dirname, "../data/groupstreak.json");
     const loadGS = () => { try { return JSON.parse(fs.readFileSync(GSPATH,"utf8")); } catch { return {}; } };
     const saveGS = d  => fs.writeFileSync(GSPATH, JSON.stringify(d, null, 2));
     const { updateChannelName } = require("../commands/fun/streakgrup");
 
     setInterval(async () => {
-      const gs  = loadGS();
-      const now = Date.now();
-      const WINDOW = 24 * 60 * 60 * 1000;
+      const now     = new Date();
+      const isReset = now.getHours() === 23 && now.getMinutes() === 0; // tepat jam 23:00
+      const gs      = loadGS();
 
       for (const [gid, gd] of Object.entries(gs)) {
         if (!gd?.active || !gd?.channelId) continue;
-        if (now - (gd.lastReset || 0) < WINDOW) continue; // belum 24 jam
 
         const guild = client.guilds.cache.get(gid);
         const ch    = guild?.channels.cache.get(gd.channelId);
-        const ok    = (gd.usersToday || []).length >= 2;
+
+        // Selalu update nama channel supaya konsisten
+        if (ch) await updateChannelName(ch, gd).catch(() => {});
+
+        // Reset hanya di jam 23:00 dan belum reset hari ini
+        if (!isReset) continue;
+        const todayStr    = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+        if (gd.lastResetDay === todayStr) continue; // sudah reset hari ini
+
+        const ok = (gd.usersToday || []).length >= 2;
 
         if (ok) {
           gd.streak = (gd.streak || 0) + 1;
@@ -370,9 +378,9 @@ module.exports = {
               .setTitle(`${tier} STREAK BERLANJUT! ${tier}`)
               .setDescription(
                 `# 🔥 ${gd.streak} Hari!\n\n` +
-                `Server berhasil mempertahankan streak!\n` +
-                `**${(gd.usersToday||[]).length} orang** aktif kemarin.\n\n` +
-                `_24 jam ke depan harus ada minimal 2 orang kirim pesan lagi ya!_`
+                `Server berhasil mempertahankan streak hari ini!\n` +
+                `**${(gd.usersToday||[]).length} orang** aktif hari ini.\n\n` +
+                `_Besok harus ada minimal 2 orang kirim pesan sebelum jam 23:00 ya!_`
               )
             ]}).catch(() => {});
           }
@@ -384,7 +392,7 @@ module.exports = {
               .setColor(0xed4245)
               .setTitle("💔 STREAK PUTUS!")
               .setDescription(
-                `Streak **${lamanya} hari** hancur karena tidak ada yang aktif kemarin...\n\n` +
+                `Streak **${lamanya} hari** hancur karena tidak ada yang cukup aktif hari ini...\n\n` +
                 `😭 Cuma **${(gd.usersToday||[]).length}/2** orang yang kirim pesan.\n\n` +
                 `*Yuk mulai lagi dari awal! Jangan malas!*`
               )
@@ -392,11 +400,12 @@ module.exports = {
           }
         }
 
-        gd.usersToday = [];
-        gd.lastReset  = now;
+        gd.usersToday  = [];
+        gd.lastReset   = Date.now();
+        gd.lastResetDay = todayStr;
         gs[gid] = gd;
 
-        // Update nama channel ke 💀 setelah reset
+        // Update nama channel ke 🩶 setelah reset
         if (ch) await updateChannelName(ch, gd).catch(() => {});
       }
       saveGS(gs);
