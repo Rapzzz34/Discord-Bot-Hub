@@ -11,7 +11,7 @@ async function updateChannelName(channel, gd) {
   if (!channel) return;
   const sudah  = (gd.usersToday || []).length;
   const base   = gd.originalName || "general";
-  const prefix = sudah === 0 ? "🩶" : sudah === 1 ? "🔥1" : "🔥2";
+  const prefix = sudah === 0 ? "🩶0" : sudah === 1 ? "🔥1" : "🔥2";
   const newName = `${prefix}・${base}`;
   if (channel.name !== newName) await channel.setName(newName).catch(() => {});
 }
@@ -67,7 +67,7 @@ module.exports = {
           `Channel dipantau: ${ch}\n\n` +
           `**Cara kerja:**\n` +
           `> Nama channel otomatis berubah:\n` +
-          `> 🩶・channel = belum ada yang kirim (abu-abu)\n` +
+          `> 🩶0・channel = belum ada yang kirim (abu-abu)\n` +
           `> 🔥1・channel = 1 orang sudah kirim (oranye)\n` +
           `> 🔥2・channel = 2 orang sudah kirim → streak aman!\n\n` +
           `> ⏰ Reset otomatis tiap malam jam **23:00**\n\n` +
@@ -89,7 +89,7 @@ module.exports = {
       const sisaJam = Math.floor(sisaMs / 3600000);
       const sisaMnt = Math.floor((sisaMs % 3600000) / 60000);
 
-      const fireDisplay = sudah === 0 ? "🩶" : sudah === 1 ? "🔥1" : "🔥2";
+      const fireDisplay = sudah === 0 ? "🩶0" : sudah === 1 ? "🔥1" : "🔥2";
       const statusText  = sudah >= 2
         ? "✅ **Aman!** Streak terjaga hari ini"
         : sudah === 1 ? "⚠️ **Butuh 1 orang lagi!**"
