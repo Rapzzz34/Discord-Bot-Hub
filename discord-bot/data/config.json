@@ -13,6 +13,7 @@
       "foto",
       "kirim foto kamu"
     ],
-    "filterKataAktif": true
+    "filterKataAktif": true,
+    "voiceLogChannelId": "1495344649185787954"
   }
 }
