@@ -62,6 +62,16 @@ module.exports = {
     // ── backup ───────────────────────────────────────────────────
     .addSubcommand(s => s.setName("backup").setDescription("💾 Export semua pengaturan bot ke file JSON"))
 
+    // ── logvoice ─────────────────────────────────────────────────
+    .addSubcommand(s => s.setName("logvoice").setDescription("🔊 Set channel log aktivitas voice (join/leave/pindah)")
+      .addChannelOption(o => o.setName("channel").setDescription("Channel log voice (kosong = nonaktifkan)").addChannelTypes(ChannelType.GuildText)))
+
+    // ── welcomedm ────────────────────────────────────────────────
+    .addSubcommand(s => s.setName("welcomedm").setDescription("📩 Atur DM otomatis ke member baru saat join")
+      .addStringOption(o => o.setName("status").setDescription("Aktifkan atau matikan?").setRequired(true)
+        .addChoices({ name: "✅ Aktifkan", value: "on" }, { name: "❌ Matikan", value: "off" }))
+      .addStringOption(o => o.setName("pesan").setDescription("Pesan DM custom (kosong = pakai default)")))
+
     // ── autohapus ────────────────────────────────────────────────
     .addSubcommand(s => s.setName("autohapus").setDescription("🗑️ Set pesan di channel otomatis terhapus setelah waktu tertentu")
       .addChannelOption(o => o.setName("channel").setDescription("Channel yang mau diset").setRequired(true).addChannelTypes(ChannelType.GuildText))
@@ -228,6 +238,46 @@ module.exports = {
       const buf    = Buffer.from(JSON.stringify(backup, null, 2), "utf8");
       const attach = new AttachmentBuilder(buf, { name: `rapp_backup_${interaction.guild.id}_${Date.now()}.json` });
       return interaction.reply({ content: "✅ Backup config berhasil!", files: [attach], ephemeral: true });
+    }
+
+    // ── LOGVOICE ──────────────────────────────────────────────────
+    if (sub === "logvoice") {
+      const ch = interaction.options.getChannel("channel");
+      if (!ch) {
+        delete cfg.voiceLogChannelId;
+        saveConfig(interaction.guild.id, cfg);
+        return interaction.reply({ content: "✅ Log voice dinonaktifkan.", flags: 64 });
+      }
+      cfg.voiceLogChannelId = ch.id;
+      saveConfig(interaction.guild.id, cfg);
+      return interaction.reply({ embeds: [new EmbedBuilder()
+        .setColor(0x57f287)
+        .setTitle("🔊 Log Voice Diaktifkan!")
+        .setDescription(`Aktivitas voice (join/leave/pindah) akan dicatat di ${ch}.\n\n**Yang dicatat:**\n🟢 Member join voice\n🔴 Member leave voice\n🟡 Member pindah channel`)
+      ], flags: 64 });
+    }
+
+    // ── WELCOMEDM ─────────────────────────────────────────────────
+    if (sub === "welcomedm") {
+      const status = interaction.options.getString("status");
+      const pesan  = interaction.options.getString("pesan");
+      cfg.welcomeDM = (status === "on");
+      if (pesan) cfg.welcomeDMMessage = pesan;
+      else if (status === "off") delete cfg.welcomeDMMessage;
+      saveConfig(interaction.guild.id, cfg);
+
+      if (status === "on") {
+        return interaction.reply({ embeds: [new EmbedBuilder()
+          .setColor(0x57f287)
+          .setTitle("📩 Welcome DM Diaktifkan!")
+          .setDescription(
+            `Setiap member baru akan dapat DM otomatis dari bot saat join.\n\n` +
+            (pesan ? `**Pesan custom:**\n${pesan}` : `*Menggunakan pesan default (panduan server + info command)*`)
+          )
+        ], flags: 64 });
+      } else {
+        return interaction.reply({ content: "❌ Welcome DM dinonaktifkan. Member baru tidak akan di-DM.", flags: 64 });
+      }
     }
 
     // ── AUTOHAPUS ─────────────────────────────────────────────────

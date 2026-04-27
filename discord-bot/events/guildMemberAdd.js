@@ -55,6 +55,29 @@ module.exports = {
 
     await welcomeChannel.send({ embeds: [welcomeEmbed] });
 
+    // Welcome DM ke member baru
+    if (config.welcomeDM !== false) {
+      const dmEmbed = new EmbedBuilder()
+        .setColor(0x5865f2)
+        .setTitle(`👋 Halo, selamat datang di ${member.guild.name}!`)
+        .setDescription(
+          config.welcomeDMMessage ||
+          `Hai **${member.user.username}**! Seneng banget kamu bergabung! 🎉\n\n` +
+          `Ini beberapa hal yang perlu kamu tau:\n\n` +
+          `📋 **Baca peraturan** dulu biar nggak kena masalah\n` +
+          `🎨 **Ganti warna nama** dengan \`/gantiwarna\`\n` +
+          `💰 **Klaim koin harian** dengan \`/daily\`\n` +
+          `🎮 **Main game** dengan \`/help\` untuk lihat semua command\n` +
+          `💬 **Perkenalkan dirimu** di channel perkenalan\n\n` +
+          `Kalau ada pertanyaan, tanya aja ke admin ya! Semoga betah 💜`
+        )
+        .setThumbnail(member.guild.iconURL({ dynamic: true }))
+        .setFooter({ text: `${member.guild.name} • Rapp Bot` })
+        .setTimestamp();
+
+      member.send({ embeds: [dmEmbed] }).catch(() => {}); // DM gagal kalau member tutup DM
+    }
+
     // Auto-role dari config (/autorole set)
     try {
       if (config.autoRoleId) {
