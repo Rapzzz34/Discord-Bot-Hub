@@ -3,18 +3,18 @@ const fs = require("fs"), path = require("path");
 const EDATA = path.join(__dirname, "../../data/economy.json");
 
 const WARNA_ROLE = [
-  { nama:"🔴 Merah",        hex:"#FF4444", harga:200 },
-  { nama:"🔵 Biru",         hex:"#4466FF", harga:200 },
-  { nama:"🟢 Hijau",        hex:"#44FF66", harga:200 },
-  { nama:"🟡 Kuning",       hex:"#FFDD44", harga:200 },
-  { nama:"🟣 Ungu",         hex:"#AA44FF", harga:250 },
-  { nama:"🩷 Pink",         hex:"#FF69B4", harga:250 },
-  { nama:"🩵 Biru Muda",    hex:"#44DDFF", harga:250 },
-  { nama:"🟠 Oranye",       hex:"#FF8844", harga:250 },
-  { nama:"⚫ Hitam Elegan", hex:"#2C2F33", harga:300 },
-  { nama:"⚪ Putih Bersih", hex:"#FFFFFF", harga:300 },
-  { nama:"✨ Emas",         hex:"#FFD700", harga:500 },
-  { nama:"💎 Diamond Blue", hex:"#00BFFF", harga:500 },
+  { nama:"🔴 Merah",        hex:"#FF4444", harga:100 },
+  { nama:"🔵 Biru",         hex:"#4466FF", harga:100 },
+  { nama:"🟢 Hijau",        hex:"#44FF66", harga:100 },
+  { nama:"🟡 Kuning",       hex:"#FFDD44", harga:100 },
+  { nama:"🟣 Ungu",         hex:"#AA44FF", harga:150 },
+  { nama:"🩷 Pink",         hex:"#FF69B4", harga:150 },
+  { nama:"🩵 Biru Muda",    hex:"#44DDFF", harga:150 },
+  { nama:"🟠 Oranye",       hex:"#FF8844", harga:150 },
+  { nama:"⚫ Hitam Elegan", hex:"#2C2F33", harga:200 },
+  { nama:"⚪ Putih Bersih", hex:"#FFFFFF", harga:200 },
+  { nama:"✨ Emas",         hex:"#FFD700", harga:350 },
+  { nama:"💎 Diamond Blue", hex:"#00BFFF", harga:350 },
 ];
 
 module.exports = {

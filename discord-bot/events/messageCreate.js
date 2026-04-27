@@ -307,9 +307,9 @@ module.exports = {
       trackProgress(userId, "chat100", 1);
     } catch {}
 
-    // ── Sistem XP (cooldown 1 menit per user) ────────────────────────────────
+    // ── Sistem XP (cooldown 3 menit per user) ────────────────────────────────
     const lastXP = XP_COOLDOWN.get(userId) || 0;
-    if (Date.now() - lastXP < 60_000) return;
+    if (Date.now() - lastXP < 180_000) return;
     XP_COOLDOWN.set(userId, Date.now());
 
     // Class bonus: Mage dapat XP x1.5
@@ -321,7 +321,7 @@ module.exports = {
       if (econ[userId]?.class === "mage") xpMult = 1.5;
     } catch {}
 
-    const amount = Math.floor((Math.floor(Math.random() * 11) + 10) * xpMult); // 10-20 XP × bonus
+    const amount = Math.floor((Math.floor(Math.random() * 6) + 5) * xpMult); // 5-10 XP × bonus
     const { leveledUp, newLevel } = addXP(userId, message.author.username, amount);
 
     if (leveledUp) {
@@ -338,7 +338,7 @@ module.exports = {
             new EmbedBuilder()
               .setColor(0xfee75c)
               .setTitle("🎉 LEVEL UP!")
-              .setDescription(`Selamat ${message.author}! Kamu naik ke **Level ${newLevel}**! 🏆\n\n💰 Bonus koin: **${newLevel * 50} koin**${cfg.levelRoles?.[newLevel] ? `\n🎖️ Role baru: <@&${cfg.levelRoles[newLevel]}>` : ""}`)
+              .setDescription(`Selamat ${message.author}! Kamu naik ke **Level ${newLevel}**! 🏆\n\n💰 Bonus koin: **${newLevel * 25} koin**${cfg.levelRoles?.[newLevel] ? `\n🎖️ Role baru: <@&${cfg.levelRoles[newLevel]}>` : ""}`)
               .setThumbnail(message.author.displayAvatarURL()),
           ],
         });

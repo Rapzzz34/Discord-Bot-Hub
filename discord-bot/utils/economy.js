@@ -27,7 +27,7 @@ function addXP(userId, username, amount) {
   while (data[userId].xp >= xpNeeded(data[userId].level)) {
     data[userId].xp -= xpNeeded(data[userId].level);
     data[userId].level++;
-    data[userId].coins += data[userId].level * 50;
+    data[userId].coins += data[userId].level * 25;
     leveledUp = true;
     newLevel   = data[userId].level;
   }
@@ -43,7 +43,7 @@ function addCoins(userId, amount) {
   return data[userId];
 }
 
-function xpNeeded(level) { return (level + 1) * 100; }
+function xpNeeded(level) { return (level + 1) * 250; }
 
 function setLastDaily(userId) {
   const data = load();

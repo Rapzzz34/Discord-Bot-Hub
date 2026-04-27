@@ -9,8 +9,8 @@
     },
     "weekly": {
       "chat100": {
-        "progress": 62,
-        "done": false,
+        "progress": 100,
+        "done": true,
         "claimed": false
       }
     },
@@ -45,7 +45,7 @@
     },
     "weekly": {
       "chat100": {
-        "progress": 56,
+        "progress": 63,
         "done": false,
         "claimed": false
       }

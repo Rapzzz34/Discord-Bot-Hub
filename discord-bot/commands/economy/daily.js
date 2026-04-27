@@ -30,9 +30,9 @@ module.exports = {
       });
     }
 
-    const bonus  = Math.floor(Math.random() * 401) + 100; // 100-500
+    const bonus  = Math.floor(Math.random() * 101) + 50; // 50-150
     const streak = Math.floor(elapsed / COOLDOWN) <= 1 ? (user.streak || 0) + 1 : 1;
-    const extra  = streak >= 30 ? 500 : streak >= 14 ? 300 : streak >= 7 ? 200 : streak >= 3 ? 50 : 0;
+    const extra  = streak >= 30 ? 250 : streak >= 14 ? 150 : streak >= 7 ? 75 : streak >= 3 ? 25 : 0;
 
     addCoins(interaction.user.id, bonus + extra);
     setLastDaily(interaction.user.id);
@@ -57,7 +57,7 @@ module.exports = {
             `Kamu dapat **${bonus} koin**!` +
             (extra > 0 ? `\n${streakInfo} Streak **${streak} hari**: **+${extra} bonus!**` : `\n🔥 Streak: **${streak} hari**`) +
             `\n\n💼 Total sekarang: **${updated.coins} koin**` +
-            `\n\n_Streak bonus: 3hr +50, 7hr +200, 14hr +300, 30hr +500_`
+            `\n\n_Streak bonus: 3hr +25, 7hr +75, 14hr +150, 30hr +250_`
           )
           .setFooter({ text: "Balik lagi besok ya! Jangan putus streak-nya!" }),
       ],

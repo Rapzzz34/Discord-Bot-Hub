@@ -250,7 +250,7 @@ module.exports = {
       const jamAcak = (Math.random() * 8 + 8) * 3600_000; // 8–16 jam
       setTimeout(async () => {
         try {
-          const bonus = Math.floor(Math.random() * 71) + 30; // 30–100 koin
+          const bonus = Math.floor(Math.random() * 36) + 15; // 15–50 koin
           for (const guild of client.guilds.cache.values()) {
             const cfg = loadConfig(guild.id);
             const ch  = cfg.hadiahChannelId ? guild.channels.cache.get(cfg.hadiahChannelId) :
