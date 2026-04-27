@@ -5,8 +5,14 @@
     "moodVoteChannelId": "1495344656521625710",
     "statsChannel": "1496843744366952560",
     "statsMessageId": "1496843746300661854",
-    "autoHapus": {
-      "1495344656521625710": 10000
-    }
+    "autoHapus": {},
+    "filterKata": [
+      "kirim foto",
+      "kirfot",
+      "kirfot kamu",
+      "foto",
+      "kirim foto kamu"
+    ],
+    "filterKataAktif": true
   }
 }

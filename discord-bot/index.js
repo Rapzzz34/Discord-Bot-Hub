@@ -609,5 +609,13 @@ async function mafiaCheckNight(game, guild) {
   if (mafiaDone && docDone && detecDone) await cmd.endNight(game, guild);
 }
 
+// ─── Health-check HTTP server (untuk deployment) ─────────
+const http = require("http");
+const PORT = process.env.PORT || 3000;
+http.createServer((req, res) => {
+  res.writeHead(200);
+  res.end("Rapp Bot is running!");
+}).listen(PORT);
+
 // ─── Login Bot ───────────────────────────────────────────
 client.login(process.env.DISCORD_TOKEN);
